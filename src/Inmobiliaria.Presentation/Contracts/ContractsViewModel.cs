@@ -306,8 +306,11 @@ public sealed class ContractRow
     /// <summary>Beside the state, which stays as it is: passing the end date does not end a contract.</summary>
     public string? PastEndFlag => Listing.IsPastEnd ? "Fecha de fin vencida" : null;
 
-    /// <summary>The day it really ended, once it has; until then the day it says it ends.</summary>
-    public string EndText => Formats.Date(Listing.ActualEndDate ?? Listing.NominalEndDate);
+    /// <summary>
+    /// The day it really ended, once it has; until then the day it says it ends. A cancelled contract never ran, so the day it
+    /// was cancelled, which can fall before its start, is not shown as its end (task 12.3d, seen 2026-11-20).
+    /// </summary>
+    public string EndText => Listing.IsCancelled ? "—" : Formats.Date(Listing.ActualEndDate ?? Listing.NominalEndDate);
 
     /// <summary>The rent today, adjustments included.</summary>
     public string RentText => Formats.Money(Listing.MonthlyRent);

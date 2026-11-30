@@ -99,6 +99,9 @@ public class ContractsViewModelTests
         Assert.Equal("31/10/2026", finalizado.EndText);
         Assert.Equal("Finalizado", finalizado.StatusText);
         Assert.Equal("Cancelado por error de carga", cancelado.StatusText);
+
+        // Task 12.3d, seen 2026-11-20: a cancelled contract never ran, so the day it was cancelled is not its end.
+        Assert.Equal("—", cancelado.EndText);
     }
 
     /// <summary>The search goes to the port with every state, so the filter can then be changed without asking again.</summary>
