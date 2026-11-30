@@ -182,6 +182,7 @@ public class NoticesViewModelTests
         Assert.Equal((1, 1), (notices.SentCount, notices.AlreadySentCount));
         Assert.Equal(["aa000002 (Gómez, Luis): Gmail no aceptó el correo: 550 no such user"], notices.Failures);
         Assert.Equal(NoticesTexts.Report(1, 1, 1), notices.ReportText);
+        Assert.Null(notices.NoLongerOwedText);
         Assert.Equal(3, desk.Reads);
         Assert.Contains(notices.Rows, r => r.Tenant == "Sosa, Juan");
     }
@@ -226,7 +227,56 @@ public class NoticesViewModelTests
         Assert.Equal([due], Assert.Single(desk.Sends).Notices);
         Assert.Equal((1, 1), (notices.SentCount, notices.AlreadySentCount));
         Assert.Empty(notices.Failures);
-        Assert.Equal(NoticesTexts.Report(1, 1, 0) + " " + NoticesTexts.NoLongerOwed(["aa000002 (Gómez, Luis)"]), notices.ReportText);
+        Assert.Equal(NoticesTexts.Report(1, 1, 0), notices.ReportText);
+        Assert.Equal(NoticesTexts.NoLongerOwed(["aa000002 (Gómez, Luis)"]), notices.NoLongerOwedText);
+    }
+
+    /// <summary>
+    /// The no-longer-owed sentence is shown apart from the counts (Mateo's layout, notificaciones tasks 4.2), and reading the
+    /// list again clears both with the rest of the report.
+    /// </summary>
+    [Fact]
+    public async Task ThePressReport_KeepsTheNoLongerOwedSentenceApart_AndReadingAgainClearsIt()
+    {
+        var (notices, desk, _) = Build(stored: Mailbox);
+        var paid = Notice("aa000002", "Gómez, Luis");
+        desk.Board = new([paid], [], []);
+        await notices.LoadCommand.ExecuteAsync(null);
+
+        desk.Board = new([], [], []);
+        await notices.SendCommand.ExecuteAsync(null);
+        Assert.Equal(NoticesTexts.Report(0, 0, 0), notices.ReportText);
+        Assert.Equal(NoticesTexts.NoLongerOwed(["aa000002 (Gómez, Luis)"]), notices.NoLongerOwedText);
+
+        await notices.LoadCommand.ExecuteAsync(null);
+
+        Assert.Null(notices.ReportText);
+        Assert.Null(notices.NoLongerOwedText);
+    }
+
+    /// <summary>
+    /// The count beside Actualizar says how many notices a press would send, follows a removed row, and is absent before a
+    /// read and after a failed one, never a count of rows that are not current (Mateo's layout, notificaciones tasks 4.2).
+    /// </summary>
+    [Fact]
+    public async Task TheCount_SaysHowManyWouldBeSent_FollowsARemovedRow_AndIsAbsentWithNoCurrentList()
+    {
+        var (notices, desk, _) = Build(stored: Mailbox);
+        Assert.Null(notices.CountText);
+
+        desk.Board = new([Notice("aa000001", "Pérez, María"), Notice("aa000002", "Gómez, Luis")], [], []);
+        await notices.LoadCommand.ExecuteAsync(null);
+        Assert.Equal("2 avisos para enviar", notices.CountText);
+
+        notices.RemoveCommand.Execute(notices.Rows[0]);
+        Assert.Equal("1 aviso para enviar", notices.CountText);
+
+        notices.RemoveCommand.Execute(notices.Rows[0]);
+        Assert.Equal("0 avisos para enviar", notices.CountText);
+
+        desk.ReadFailure = new InvalidOperationException("connection refused");
+        await notices.LoadCommand.ExecuteAsync(null);
+        Assert.Null(notices.CountText);
     }
 
     /// <summary>
@@ -247,7 +297,8 @@ public class NoticesViewModelTests
 
         Assert.Empty(Assert.Single(desk.Sends).Notices);
         Assert.Equal((0, 1), (notices.SentCount, notices.AlreadySentCount));
-        Assert.Equal(NoticesTexts.Report(0, 1, 0) + " " + NoticesTexts.NoLongerOwed(["aa000001 (Gómez, Luis)"]), notices.ReportText);
+        Assert.Equal(NoticesTexts.Report(0, 1, 0), notices.ReportText);
+        Assert.Equal(NoticesTexts.NoLongerOwed(["aa000001 (Gómez, Luis)"]), notices.NoLongerOwedText);
     }
 
     /// <summary>A failed press says what to do in this screen's words, not the cash desk's (Phase 3 verifier, advisory 1).</summary>

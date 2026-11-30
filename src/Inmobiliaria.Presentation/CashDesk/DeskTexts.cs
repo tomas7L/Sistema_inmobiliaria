@@ -1,4 +1,5 @@
 using Inmobiliaria.Domain.Collection;
+using Inmobiliaria.Presentation.Common;
 using Inmobiliaria.Presentation.Shell;
 
 namespace Inmobiliaria.Presentation.CashDesk;
@@ -33,6 +34,37 @@ public static class DeskTexts
     public static string RecibosNotShown(long locatarioNumber, long propietarioNumber) =>
         $"El cobro quedó registrado (recibos N° {locatarioNumber} y {propietarioNumber}), pero no se pudieron " +
         $"mostrar los recibos. Búsquelos en \"{NavigationTitles.RecentCollections}\". No vuelva a cobrar.";
+
+    /// <summary>The handed amount equals the period's balance (the canvas's chip beside "Continuar al resumen").</summary>
+    public const string AmountMatches = "Coincide con el saldo del período";
+
+    public const string AmountDoesNotMatch = "No coincide con el saldo del período";
+
+    /// <summary>After "La cuenta cambió": the amount against the balance the fresh preview found.</summary>
+    public static string AmountDoesNotMatchNewBalance(decimal ledgerFigure) =>
+        $"No coincide con el nuevo saldo ({Formats.Money(ledgerFigure)})";
+
+    /// <summary>"N cuentas encontradas" over the search results.</summary>
+    public static string AccountsFound(int count) => count == 1 ? "1 cuenta encontrada" : $"{count} cuentas encontradas";
+
+    /// <summary>
+    /// The avatar's two letters: the first tenant's first name, then surname ("Fernández, Lucía" is "LF"), as the canvas draws
+    /// them. A name with no comma (a company) takes its first two words. Tenants are separated by ";".
+    /// </summary>
+    public static string Initials(string tenants)
+    {
+        var first = (tenants ?? string.Empty).Split(';')[0].Trim();
+        if (first.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var comma = first.IndexOf(',');
+        var words = comma >= 0
+            ? new[] { first[(comma + 1)..].Trim(), first[..comma].Trim() }
+            : first.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(words.Where(w => w.Length > 0).Take(2).Select(w => char.ToUpper(w[0], Formats.Agency)));
+    }
 
     public static string Warning(CollectionWarning warning) => warning switch
     {

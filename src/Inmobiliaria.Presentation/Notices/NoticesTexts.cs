@@ -8,13 +8,16 @@ public static class NoticesTexts
 {
     public const string Empty = "No hay avisos para enviar hoy.";
 
+    /// <summary>How many notices a press would send, shown beside Actualizar.</summary>
+    public static string Count(int notices) => notices == 1 ? "1 aviso para enviar" : $"{notices} avisos para enviar";
+
     public const string NoMailbox =
-        "No se puede enviar: la casilla de Gmail no está configurada en esta PC. La configura un usuario Admin.";
+        "No se puede enviar: la casilla de Gmail no está configurada en esta PC. La configura un usuario Administrador.";
 
     public const string NoAgencyName = "No se puede enviar: falta configurar Agency:Name en appsettings.json.";
 
     public const string MailboxUnreadable =
-        "No se puede enviar: Windows no pudo leer la casilla de Gmail guardada en esta PC. Un usuario Admin puede volver a guardarla.";
+        "No se puede enviar: Windows no pudo leer la casilla de Gmail guardada en esta PC. Un usuario Administrador puede volver a guardarla.";
 
     public const string MailboxNotStored = "La casilla de Gmail no está configurada en esta PC.";
 

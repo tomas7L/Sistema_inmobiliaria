@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-11-20 (cierre), con #167 a #173 mergeados_
+_Última actualización: 2026-11-20 (cierre), con #167 a #174 mergeados_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,24 +8,28 @@ _Última actualización: 2026-11-20 (cierre), con #167 a #173 mergeados_
 
 ## En qué estamos
 
-**Change activo: `gestion-de-alquileres`, Phase 12 (Pantallas).** El detalle de contrato ya tiene todas sus acciones (Registrar
-aviso, Deshacer aviso, Terminar, Deshacer fin, Cancelar por error, Editar, Ver cuenta, Corregir ajuste) y la pantalla **Ajustes**
-está en el menú. Detalle de cada una: `openspec/changes/gestion-de-alquileres/tasks.md`, 12.3d (entradas del 2026-11-19 y
-2026-11-20). Cómo sumar una acción al detalle: Engram `pattern/contract-action-screen`.
+**Pantallas redibujadas al lienzo de Mateo (Phase 12 de `gestion-de-alquileres` y las de los otros changes).** La última fue
+**Mora** (#174): `openspec/changes/mora/tasks.md`, Phase 2, todo marcado. Las acciones del detalle de contrato y Ajustes:
+`openspec/changes/gestion-de-alquileres/tasks.md`, 12.3d. Cómo sumar una acción al detalle: Engram `pattern/contract-action-screen`.
 
 ## Próximos pasos
 
-1. **Elegir con Tomás la próxima pantalla** de las que faltan: la vista de Mora (`openspec/changes/mora/tasks.md` 2.2 a 2.4), la
-   de Avisos (`openspec/changes/notificaciones/tasks.md` 4.2) y las viejas sin tema (Caja, Cobros recientes, Anular, Avisos,
-   Puesta en marcha, Usuarios). Cada pantalla redibujada suma su `NavigationTarget` al disparador del nombre de usuario en
-   `src/Inmobiliaria.Desktop/MainWindow.xaml`, y lleva `<Grid Margin="32,20,32,16">` como raíz (Ajustes salió sin ese margen).
-2. **Proceso por pantalla:** leer el `.dc.html` del lienzo, decirle a Tomás qué cambia y qué queda, él aprueba, tests primero,
-   build, él la prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de commit y PR.
-3. **Antes de mostrar cada pantalla**, revisar `memory/wpf-screen-lessons.md`.
-4. **Dos detalles vistos y no tocados** (anotados en `tasks.md`, 12.3d): la tarjeta de cláusula de un contrato cancelado dice
+1. **Avisos**, la última pantalla que pasó Mateo: `openspec/changes/notificaciones/tasks.md` 4.2, lienzo `project/Avisos.dc.html`.
+   Ya existe `src/Inmobiliaria.Desktop/Views/NoticesView.xaml` sin tema; se redibuja. **Ojo con el tamaño:** en `caja.css` las
+   reglas de `.avgrid`/`.avr` del final pisan a las primeras; a 1536 x 785 va en columna (barra de arriba con Actualizar y Enviar,
+   "Para enviar" a todo el ancho, tres tarjetas chicas en fila abajo), no en dos columnas. Lecciones 16 y 17 de
+   `memory/wpf-screen-lessons.md`.
+2. Después, las viejas sin tema: Caja (abrirla desde Mora la muestra sin tema), Cobros recientes, Anular, Puesta en marcha,
+   Usuarios. Cada pantalla redibujada suma su `NavigationTarget` al disparador del nombre de usuario en
+   `src/Inmobiliaria.Desktop/MainWindow.xaml`, y lleva `<Grid Margin="32,20,32,16">` como raíz.
+3. **Proceso por pantalla:** leer el `.dc.html` del lienzo y la ÚLTIMA regla de `caja.css` para cada clase, decirle a Tomás qué
+   cambia y qué queda, él aprueba, tests primero, build, él la prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de
+   commit y PR.
+4. **Antes de mostrar cada pantalla**, revisar `memory/wpf-screen-lessons.md` (17 lecciones).
+5. **Dos detalles vistos y no tocados** (anotados en `tasks.md`, 12.3d): la tarjeta de cláusula de un contrato cancelado dice
    que la cláusula se puede cambiar, y la columna "Fin" de un cancelado muestra el día de la cancelación, anterior a su inicio.
-5. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 que siguen abiertas.
-6. **Panorama de lo que falta:** Engram `plan/remaining-work-panorama`. `carga-inicial` espera el Excel de la reunión.
+6. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 que siguen abiertas.
+7. **Panorama de lo que falta:** Engram `plan/remaining-work-panorama`. `carga-inicial` espera el Excel de la reunión.
 
 ## Pendientes / bloqueos
 
@@ -107,9 +111,9 @@ dotnet test Inmobiliaria.Core.slnf --configuration Release
 dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructure -s src/Inmobiliaria.Infrastructure
 ```
 
-Esperado en `develop` (#173): **2650 pasados (Domain 867, Presentation 825, Infrastructure 958), 0 fallas, 0 omitidos**, build
+Esperado en `develop` (#174): **2653 pasados (Domain 867, Presentation 828, Infrastructure 958), 0 fallas, 0 omitidos**, build
 sin advertencias y el modelo en sintonía con `20261113165451_RevokeSupabaseApiRoles`. Infrastructure se corrió completa con Docker
-el 2026-11-20 sobre #172 (tardó 9 m 38 s, el doble de lo habitual); #173 no la toca. Si el build de Desktop falla con MSB3027,
+el 2026-11-20 sobre #172 (tardó 9 m 38 s, el doble de lo habitual); #173 y #174 no la tocan. Si el build de Desktop falla con MSB3027,
 la aplicación está abierta y tiene tomadas sus DLL: cerrarla. La app la abre siempre el asistente (Tomás, 2026-11-13).
 
 **Aplicar una migración** (Tomás, en una ventana de PowerShell aparte, nunca con `!`): variable `INMOBILIARIA_DB` con
