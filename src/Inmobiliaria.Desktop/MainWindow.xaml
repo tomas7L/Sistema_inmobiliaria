@@ -332,7 +332,7 @@
 
             <views:NoticesView x:Name="NoticesScreen">
                 <views:NoticesView.Style>
-                    <Style TargetType="views:NoticesView">
+                    <Style TargetType="views:NoticesView" BasedOn="{StaticResource Theme.Page}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
@@ -461,6 +461,10 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
                                      Value="{x:Static shell:NavigationTarget.Mora}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
+                                     Value="{x:Static shell:NavigationTarget.Notices}">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         </Style.Triggers>

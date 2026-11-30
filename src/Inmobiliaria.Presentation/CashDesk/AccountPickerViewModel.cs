@@ -57,6 +57,10 @@ public sealed partial class AccountPickerViewModel : ObservableObject
     [ObservableProperty]
     private string? _noResultsMessage;
 
+    /// <summary>"N cuentas encontradas" after a search that found some; null before one and when it found none.</summary>
+    [ObservableProperty]
+    private string? _resultsText;
+
     private bool CanSearch() => !Runner.IsBusy && SearchText.Trim().Length >= MinimumSearchLength;
 
     private async Task SearchAsync()
@@ -80,6 +84,7 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         }
 
         NoResultsMessage = Results.Count == 0 ? "No se encontró ninguna cuenta." : null;
+        ResultsText = Results.Count == 0 ? null : DeskTexts.AccountsFound(Results.Count);
     }
 
     private Task ChooseAsync(AccountRow? row) =>

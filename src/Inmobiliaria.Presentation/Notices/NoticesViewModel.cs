@@ -42,7 +42,11 @@ public sealed partial class NoticesViewModel : ObservableObject
         SendCommand = new AsyncRelayCommand(SendAsync, CanSend);
         RemoveCommand = new RelayCommand<NoticeRow>(Remove, row => row is not null && !Runner.IsBusy);
         Runner.PropertyChanged += OnRunnerChanged;
-        Rows.CollectionChanged += (_, _) => SendCommand.NotifyCanExecuteChanged();
+        Rows.CollectionChanged += (_, _) =>
+        {
+            SendCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(CountText));
+        };
 
         // Only an Admin is offered it; the database never holds the password, so this is the only gate (spec Requirement 8).
         if (role == UserRole.Admin)
@@ -95,6 +99,18 @@ public sealed partial class NoticesViewModel : ObservableObject
     [ObservableProperty]
     private string? _reportText;
 
+    /// <summary>The rows of the last press that no longer owed anything, so nothing was sent to them; null when there were none.</summary>
+    [ObservableProperty]
+    private string? _noLongerOwedText;
+
+    /// <summary>True while the rows are those of the last read that completed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
+    private bool _listIsCurrent;
+
+    /// <summary>How many notices a press would send; null before a read and after a failed one.</summary>
+    public string? CountText => ListIsCurrent ? NoticesTexts.Count(Rows.Count) : null;
+
     private bool CanSend() => !Runner.IsBusy && Rows.Count > 0 && SendUnavailableReason is null;
 
     private async Task LoadAsync(bool clearReport)
@@ -107,6 +123,8 @@ public sealed partial class NoticesViewModel : ObservableObject
         _ = RefreshSendAvailability();
         var outcome = await Runner.RunAsync(() => _desk.ReadAsync());
 
+        // Never "0 avisos" for a moment while the rows are replaced.
+        ListIsCurrent = false;
         Rows.Clear();
         NoEmail.Clear();
         AlreadySent.Clear();
@@ -134,6 +152,7 @@ public sealed partial class NoticesViewModel : ObservableObject
         }
 
         IsEmpty = Rows.Count == 0;
+        ListIsCurrent = true;
     }
 
     private async Task SendAsync()
@@ -181,10 +200,10 @@ public sealed partial class NoticesViewModel : ObservableObject
             Failures.Add(NoticesTexts.Failure(failure.Notice.ContractShortId, failure.Notice.Tenant, failure.Reason!));
         }
 
-        ReportText = NoticesTexts.Report(SentCount, AlreadySentCount, report.Failures.Count)
-            + (noLongerOwed.Count == 0
-                ? string.Empty
-                : " " + NoticesTexts.NoLongerOwed(noLongerOwed.Select(row => NoticesTexts.Row(row.ContractShortId, row.Tenant))));
+        ReportText = NoticesTexts.Report(SentCount, AlreadySentCount, report.Failures.Count);
+        NoLongerOwedText = noLongerOwed.Count == 0
+            ? null
+            : NoticesTexts.NoLongerOwed(noLongerOwed.Select(row => NoticesTexts.Row(row.ContractShortId, row.Tenant)));
 
         // What went out is now among the sent, and what failed or was removed is offered again (spec Requirement 5).
         await LoadAsync(clearReport: false);
@@ -230,6 +249,7 @@ public sealed partial class NoticesViewModel : ObservableObject
         AlreadySentCount = 0;
         Failures.Clear();
         ReportText = null;
+        NoLongerOwedText = null;
     }
 
     private void OnRunnerChanged(object? sender, PropertyChangedEventArgs e)

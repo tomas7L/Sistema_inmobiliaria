@@ -25,6 +25,25 @@ public enum DeskState
     Failed,
 }
 
+/// <summary>
+/// The four steps Mateo's canvas draws (Caja, CajaCobro, CajaResumen, CajaRecibos): which one the screen shows. Derived from
+/// the desk's state; it decides nothing about the payment.
+/// </summary>
+public enum DeskStep
+{
+    /// <summary>The search: no account yet, or the operator asked to change it.</summary>
+    Account,
+
+    /// <summary>The payment's inputs and figures; also where a refused, stale or failed commit lands.</summary>
+    Data,
+
+    /// <summary>The summary, until the commit ends.</summary>
+    Confirm,
+
+    /// <summary>The payment was issued.</summary>
+    Receipts,
+}
+
 /// <summary>The exact preview and request the summary was built from; the commit sends this pair.</summary>
 public sealed record DeskSummary(CollectionPreview Preview, CollectionRequest Request);
 
@@ -78,6 +97,8 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         Picker = new AccountPickerViewModel(directory, ChooseAccountAsync, () => !_committing);
         ContinueCommand = new AsyncRelayCommand(ContinueAsync, CanContinue);
         CommitCommand = new AsyncRelayCommand(CommitAsync, CanCommit);
+        BackToDataCommand = new AsyncRelayCommand(BackToDataAsync, CanGoBackToData);
+        ChangeAccountCommand = new RelayCommand(() => IsChoosingAccount = true, CanChangeAccount);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
@@ -95,14 +116,55 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
 
     public IAsyncRelayCommand CommitCommand { get; }
 
+    /// <summary>"Volver y corregir": withdraws the summary and keeps every input, so the same figures can be continued again.</summary>
+    public IAsyncRelayCommand BackToDataCommand { get; }
+
+    /// <summary>"Cambiar cuenta" and "Cobrar otra cuenta": the search again. The account stays until another is chosen.</summary>
+    public IRelayCommand ChangeAccountCommand { get; }
+
+    /// <summary>The step the screen shows.</summary>
+    public DeskStep Step =>
+        IsChoosingAccount || Account is null ? DeskStep.Account
+        : State == DeskState.Issued ? DeskStep.Receipts
+        : Summary is not null ? DeskStep.Confirm
+        : DeskStep.Data;
+
+    /// <summary>The chosen account's two letters for its avatar.</summary>
+    public string AccountInitials => Account is { } account ? DeskTexts.Initials(account.Tenants) : string.Empty;
+
+    /// <summary>
+    /// Whether the typed amount equals the period's balance, for a preview that answers the current inputs; null with no amount
+    /// typed, an amount that is not a number, or no such preview yet.
+    /// </summary>
+    public bool? AmountMatches =>
+        HandedTyped && InputProblem is null && _previewRequest is not null && Preview is { } preview
+            ? preview.Refusal != CollectionRefusal.AmountNotTotal
+            : null;
+
+    /// <summary>The chip beside "Continuar al resumen"; after "La cuenta cambió" it names the new balance.</summary>
+    public string? AmountCheckText => AmountMatches switch
+    {
+        null => null,
+        true => DeskTexts.AmountMatches,
+        false when State == DeskState.Stale => DeskTexts.AmountDoesNotMatchNewBalance(Preview!.LedgerFigure),
+        false => DeskTexts.AmountDoesNotMatch,
+    };
+
     /// <summary>The preview the latest input change started; tests and the view can await it.</summary>
     public Task PreviewInFlight { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Step), nameof(AmountCheckText))]
     private DeskState _state = DeskState.NoAccount;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Step), nameof(AccountInitials))]
     private AccountListing? _account;
+
+    /// <summary>True after "Cambiar cuenta" until an account is chosen.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Step))]
+    private bool _isChoosingAccount;
 
     // ---- Inputs: each change withdraws the summary and previews again ----
 
@@ -133,7 +195,7 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     private CollectionPreview? _preview;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SummaryHandedAmountText))]
+    [NotifyPropertyChangedFor(nameof(SummaryHandedAmountText), nameof(Step))]
     private DeskSummary? _summary;
 
     /// <summary>The handed amount the summary will send, written as every other amount: "$ 1.611.000", not as typed.</summary>
@@ -218,6 +280,8 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         {
             return;
         }
+
+        IsChoosingAccount = false;
 
         // Whatever the previous account still has in flight is for the previous account: it can never land
         // here, not even while the adjustments below are being read (S3b review). The same goes for an
@@ -501,6 +565,23 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
 
     private bool CanCommit() => !Runner.IsBusy && !_committing && Summary is not null;
 
+    private bool CanGoBackToData() => !Runner.IsBusy && !_committing && Summary is not null;
+
+    private Task BackToDataAsync()
+    {
+        if (CanGoBackToData())
+        {
+            Summary = null;
+            State = Preview is { CanCommit: true } && HandedTyped ? DeskState.Ready : DeskState.Owed;
+            RefreshCommands();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Not over a summary, which is confirmed or withdrawn first, nor during a commit.</summary>
+    private bool CanChangeAccount() => !_committing && Summary is null;
+
     private async Task CommitAsync()
     {
         // The command already refuses a second run; this keeps a direct second call from sending twice.
@@ -636,7 +717,13 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     {
         ContinueCommand.NotifyCanExecuteChanged();
         CommitCommand.NotifyCanExecuteChanged();
+        BackToDataCommand.NotifyCanExecuteChanged();
+        ChangeAccountCommand.NotifyCanExecuteChanged();
         Picker.ChooseCommand.NotifyCanExecuteChanged();
+
+        // Whether the preview on screen still answers the inputs moves with the commands.
+        OnPropertyChanged(nameof(AmountMatches));
+        OnPropertyChanged(nameof(AmountCheckText));
     }
 
     private void OnRunnerChanged(object? sender, PropertyChangedEventArgs e)
