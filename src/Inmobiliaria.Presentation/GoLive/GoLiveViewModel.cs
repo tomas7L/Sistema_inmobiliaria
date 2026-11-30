@@ -43,6 +43,20 @@ public sealed partial class GoLiveViewModel : ObservableObject
     [ObservableProperty]
     private string? _refusalMessage;
 
+    /// <summary>
+    /// The contract the last refusal was about, as "(contrato de Vera, Marta)", beside the refusal's title (canvas
+    /// "PuestaEnMarchaBloqueada"); null for a refusal of the starting number. Cleared with <see cref="RefusalMessage"/>.
+    /// </summary>
+    [ObservableProperty]
+    private string? _refusalContractText;
+
+    /// <summary>
+    /// The typed starting number's own error, under its field: said only after Guardar (spec Decision 32), cleared when the
+    /// next operation starts.
+    /// </summary>
+    [ObservableProperty]
+    private string? _startingNumberError;
+
     /// <summary>"Sin cargar" or the number.</summary>
     [ObservableProperty]
     private string _startingNumberText = string.Empty;
@@ -60,7 +74,7 @@ public sealed partial class GoLiveViewModel : ObservableObject
 
     private async Task LoadAsync()
     {
-        RefusalMessage = null;
+        ClearMessages();
         await ReloadAsync();
     }
 
@@ -97,29 +111,36 @@ public sealed partial class GoLiveViewModel : ObservableObject
             return;
         }
 
-        RefusalMessage = null;
+        ClearMessages();
         var date = DateOnly.FromDateTime(typed);
         var outcome = await Runner.RunAsync(() => _setup.SetCutoverDateAsync(row.ContractId, date));
-        await AfterSetAsync(outcome);
+        await AfterSetAsync(outcome, $"(contrato de {row.Tenants})");
     }
 
     private async Task SetStartingNumberAsync()
     {
-        RefusalMessage = null;
+        ClearMessages();
 
         // Integer style only, invariant: "12.5", "12,5", text and anything beyond int never reach the port.
         if (!int.TryParse(NewStartingNumber, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
             || number < 1)
         {
-            RefusalMessage = SetupRefusal.StartingNumberOutOfRange.OperatorText();
+            StartingNumberError = SetupRefusal.StartingNumberOutOfRange.OperatorText();
             return;
         }
 
         var outcome = await Runner.RunAsync(() => _setup.SetStartingNumberAsync(number));
-        await AfterSetAsync(outcome);
+        await AfterSetAsync(outcome, contractText: null);
     }
 
-    private async Task AfterSetAsync(OperationOutcome<SetupResult> outcome)
+    private void ClearMessages()
+    {
+        RefusalMessage = null;
+        RefusalContractText = null;
+        StartingNumberError = null;
+    }
+
+    private async Task AfterSetAsync(OperationOutcome<SetupResult> outcome, string? contractText)
     {
         if (!outcome.Completed)
         {
@@ -132,6 +153,7 @@ public sealed partial class GoLiveViewModel : ObservableObject
         // state is re-read either way, and the refusal stays on screen beside the refreshed state.
         await ReloadAsync();
         RefusalMessage = refusal;
+        RefusalContractText = refusal is null ? null : contractText;
     }
 
     private void OnRunnerChanged(object? sender, PropertyChangedEventArgs e)
@@ -168,6 +190,7 @@ public sealed partial class GoLiveContractRow : ObservableObject
             CutoverState.NoAccount => "No se puede cargar: el contrato no tiene cuenta",
             _ => throw new ArgumentOutOfRangeException(nameof(listing), listing.State, "An unmapped cutover state."),
         };
+        State = listing.State;
         CanChange = listing.State == CutoverState.Changeable;
     }
 
@@ -183,6 +206,9 @@ public sealed partial class GoLiveContractRow : ObservableObject
 
     public string StateText { get; }
 
+    /// <summary>The state itself, for the colour of its label.</summary>
+    public CutoverState State { get; }
+
     /// <summary>False when the date is locked or the contract has no account: no change is offered.</summary>
     public bool CanChange { get; }
 
@@ -191,6 +217,16 @@ public sealed partial class GoLiveContractRow : ObservableObject
     private DateTime? _newCutoverDate;
 
     partial void OnNewCutoverDateChanged(DateTime? value) => _dateChanged();
+
+    /// <summary>
+    /// The date as typed, "dd/mm/aaaa" or short as the other date fields take it (<see cref="DateEntry"/>, a day): it sets
+    /// <see cref="NewCutoverDate"/>, null until it is a real day.
+    /// </summary>
+    [ObservableProperty]
+    private string _newCutoverDateText = string.Empty;
+
+    partial void OnNewCutoverDateTextChanged(string value) =>
+        NewCutoverDate = DateEntry.Parse(value, DateEntryKind.Day)?.ToDateTime(TimeOnly.MinValue);
 
     private static string Format(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }
