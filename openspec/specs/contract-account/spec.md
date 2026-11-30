@@ -332,6 +332,8 @@ and the rent split: what the paper says, the record carries.
 The accounts currently in mora MUST be queryable in a form a reminder can consume without any
 knowledge of this capability's internals. For each one it MUST expose **how many days overdue**, the
 **amount owed**, and the **recargo accrued so far**.
+Which accounts appear, the date they are computed for and the fields that name who owes are in "Every Overdue Account
+Appears, Whatever Its Oldest Unpaid Period Holds" and the three requirements after it.
 
 A reminder can then say *"Abregu is 38 days overdue, owing 500,000 plus 380,000 in recargo"* rather
 than firing a blind monthly alert. This capability owes the notifications change that query; it
@@ -629,6 +631,111 @@ contract's start, so the instalments skipped by this rule are not renumbered ont
 - WHEN a change of the cutover date is attempted, by the domain or by raw SQL
 - THEN it MUST be refused
 
+<!-- Added from mora (archived 2026-11-30). Decision, Requirement and Finding numbers and the R# tags inside these
+     requirements refer to that change's spec: openspec/changes/archive/2026-11-30-mora/spec.md -->
+
+### Requirement: Every Overdue Account Appears, Whatever Its Oldest Unpaid Period Holds
+
+An account MUST appear on the worklist whenever its oldest unpaid period is past its due date, whichever charge that
+period holds: a rent accrual, an opening-balance month, a difference, or any combination. An account MUST NOT be left out
+because that period has no rent accrual. This closes Finding F1.
+
+The existing rules stand: an account with no unpaid period does not appear, a cancelled contract's account drops off when
+its balance reaches zero, and an ended contract that still owes stays (`contract-account/spec.md:330-370`).
+
+#### Scenario: An opening-balance month at the front of the debt
+
+- GIVEN a pre-existing contract with due day 10, loaded with opening-balance months August and September, both unpaid
+- AND October's and November's rent accrued and unpaid
+- WHEN the worklist is read on 20 November
+- THEN the account MUST appear
+- AND its oldest unpaid period MUST be August
+
+#### Scenario: A difference-only period
+
+- GIVEN an ended contract whose only unpaid charge is a difference on its last period
+- WHEN the worklist is read after that period's due date
+- THEN the account MUST appear
+
+#### Scenario: An opening-balance month that is paid does not keep the account on the list
+
+- GIVEN an account whose opening-balance months are all paid and with no other unpaid period
+- WHEN the worklist is read
+- THEN the account MUST NOT appear
+
+### Requirement: Days Overdue Count From That Period's Due Date
+
+Days overdue MUST be counted from the oldest unpaid period's due date to the agency's today (Decision 9), and MUST be
+greater than zero for the account to appear. The due date MUST be:
+
+- for a period holding a rent accrual or a difference, that movement's own date, which is already its due date;
+- for an opening-balance month, that month's due date on the contract, computed by the same rule rent uses
+  (`AccrualSchedule.DueDateFor(period, contract.DueDay)`), never by a second formula and never from the date the balance
+  was typed.
+
+Grace days MUST NOT shorten the count (P4). On the due date itself the account is not yet in mora.
+
+#### Scenario: An opening-balance month counts from its own due date
+
+- GIVEN the account of Requirement 1's first scenario
+- WHEN the worklist is read on 20 November
+- THEN its oldest unpaid due date MUST be 10 August
+- AND its days overdue MUST be 102
+
+#### Scenario: A contract with another due day
+
+- GIVEN the same account on a contract with due day 5
+- WHEN the worklist is read on 20 November
+- THEN its oldest unpaid due date MUST be 5 August
+
+#### Scenario: The due date itself is not mora
+
+- GIVEN an account whose only unpaid period falls due today
+- WHEN the worklist is read today
+- THEN the account MUST NOT appear
+
+### Requirement: The Worklist's Figures Are the Cash Desk's Figures
+
+For every account it lists, the worklist's ledger balance, amount owed and recargo MUST equal what the cash desk reads for
+that account on the same day with the same terms. An opening-balance month MUST contribute no projected recargo
+(`cobranza-y-recibos` Decision 31); later periods keep theirs. A frozen account MUST still report its frozen figure.
+
+Closing Finding F1 MUST NOT change any figure the cash desk, a receipt or a voiding shows for any account (P3).
+
+#### Scenario: An opening-balance month adds no recargo of its own
+
+- GIVEN the account of Requirement 1's first scenario
+- WHEN the worklist is read
+- THEN its recargo MUST be the recargo of October's and November's rent only
+- AND its amount owed MUST equal the cash desk's amount owed for that account on that day
+
+#### Scenario: The fix changes no existing figure
+
+- GIVEN accounts covering every movement kind
+- WHEN their balances are read before and after this change
+- THEN every figure MUST be identical
+
+### Requirement: Each Row Names Who Owes
+
+Each row MUST carry the tenant, the units, the contract's short id and the contract's status, in the same text the cash
+desk's account search shows for that account (Decision 8), beside the figures it already carries. A reminder built on the
+worklist MUST be able to name the debtor without reading anything else.
+
+#### Scenario: A row names the tenant as the cash desk does
+
+- GIVEN an account in mora whose tenant is "Prueba, Maria"
+- WHEN the worklist is read
+- THEN its row MUST carry "Prueba, Maria", its units and its contract's short id, identical to the cash desk's search
+  result for that account
+
+#### Scenario: An ended contract says so
+
+- GIVEN an ended contract that still owes
+- WHEN the worklist is read
+- THEN its row MUST carry the ended status
+
+---
+
 ## Tests
 
 > Tests 9, 10, 14 and 15 predate `cobranza-y-recibos`, which modified the requirements they
@@ -731,3 +838,17 @@ contract's start, so the instalments skipped by this rule are not renumbered ont
     unchanged)*
 36. **A cutover date cannot change after a movement, by the domain or by raw SQL, for either role.**
     *(Domain.Tests for the domain; Infrastructure.Tests for raw SQL)*
+
+37. **An account whose oldest unpaid periods are opening-balance months, followed by unpaid rent, appears with August as its
+   oldest unpaid period.** Written first; must fail against the current code (Finding F1). R1 *(Infrastructure.Tests)*
+38. **An ended contract whose only unpaid charge is a difference appears.** R1 *(Infrastructure.Tests)*
+39. **An account whose opening-balance months are all paid, with nothing else unpaid, does not appear.** R1
+   *(Infrastructure.Tests)*
+40. **An opening-balance month's due date is that month's due day on the contract: 10 August with due day 10, 5 August with
+   due day 5; 102 days overdue on 20 November.** R2 *(Infrastructure.Tests)*
+41. **An account whose only unpaid period falls due today does not appear; the next day it appears with 1 day.** R2
+   *(Infrastructure.Tests)*
+42. **For accounts covering every movement kind, the row's ledger balance, amount owed and recargo equal the cash desk's for
+   the same account and day; an opening-balance month adds no recargo.** R3 *(Infrastructure.Tests)*
+43. **A row's tenant, units and short id equal the cash desk search result for the same account, and its status is the
+   contract's.** R4 *(Infrastructure.Tests)*
