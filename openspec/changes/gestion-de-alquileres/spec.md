@@ -228,6 +228,8 @@ refused with a message naming the existing person, and MUST offer to use that pe
 
 Both roles MUST be able to correct name, DNI, CUIL and contact data. Correcting name, DNI or CUIL MUST show old and new values and
 ask for confirmation. Identifier checks of Requirement 2 apply. An issued recibo MUST keep the name it printed (Decision 29).
+The confirmation and the notice after saving MUST also say that those payments are found in Cobros recientes by the
+name they printed (`busqueda-de-cobros-por-inquilino` Requirement 5, archived 2026-11-30).
 
 #### Scenario: A corrected name leaves an issued recibo alone
 

@@ -47,4 +47,5 @@ and checks were observed; deviations are written beside the task.
   annulled flagged; "m" asked for two letters; "zzz" said "No hay ningún cobro de "zzz"." with no list; the Personas
   confirmation for "Gomez, Raúl" ended with the new clause. "Typing again" not captured (on PRUEBA its results equal the
   filter, so only the title changes); covered by tests 9 and the guard.
-- [ ] 2.7 Archive the change: merge its spec into `openspec/specs/cash-desk/spec.md` Requirement 13.
+- [x] 2.7 Archive the change: merge its spec into `openspec/specs/cash-desk/spec.md` Requirement 13. Done 2026-11-30 after #182
+  (`45e384c`); see `archive-report.md`.
