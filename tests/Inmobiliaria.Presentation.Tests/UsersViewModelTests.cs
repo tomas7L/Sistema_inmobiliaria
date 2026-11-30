@@ -226,7 +226,8 @@ public class UsersViewModelTests
 
         await viewModel.CreateCommand.ExecuteAsync(null);
 
-        Assert.Equal(UserAdminRefusal.UsernameTaken.OperatorText(), viewModel.RefusalMessage);
+        Assert.Equal(UserAdminRefusal.UsernameTaken.OperatorText(), viewModel.UsernameError);
+        Assert.Null(viewModel.RefusalMessage);
         Assert.Equal(("maria", "María Otra"), (viewModel.NewUsername, viewModel.NewDisplayName));
         Assert.Null(viewModel.Revealed);
 
@@ -236,8 +237,103 @@ public class UsersViewModelTests
         await viewModel.CreateCommand.ExecuteAsync(null);
 
         Assert.Null(viewModel.RefusalMessage);
+        Assert.Null(viewModel.UsernameError);
         Assert.Equal(("", ""), (viewModel.NewUsername, viewModel.NewDisplayName));
         Assert.Equal("lucia", viewModel.Revealed?.Username);
+    }
+
+    /// <summary>
+    /// Canvas "Usuarios" (Tomás, 2026-11-30): the create form is closed until "Nuevo empleado", Cancelar closes it, and a
+    /// successful create closes it; it cannot be opened while a password is shown.
+    /// </summary>
+    [Fact]
+    public async Task TheForm_OpensOnNuevoEmpleado_AndClosesOnCancelOrOnACreate()
+    {
+        var viewModel = await LoadedAsync(Port());
+        Assert.False(viewModel.IsFormOpen);
+
+        viewModel.OpenFormCommand.Execute(null);
+        Assert.True(viewModel.IsFormOpen);
+        viewModel.CloseFormCommand.Execute(null);
+        Assert.False(viewModel.IsFormOpen);
+
+        viewModel.OpenFormCommand.Execute(null);
+        viewModel.NewUsername = "lucia";
+        viewModel.NewDisplayName = "Lucía Díaz";
+        await viewModel.CreateCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.IsFormOpen);
+        Assert.False(viewModel.OpenFormCommand.CanExecute(null));
+        viewModel.DismissCommand.Execute(null);
+        Assert.True(viewModel.OpenFormCommand.CanExecute(null));
+    }
+
+    /// <summary>
+    /// Canvas "Usuarios": a create refusal about a field is said under that field, with the form's summary; any other stays a
+    /// refusal above the list. Cancelar and the next action clear them.
+    /// </summary>
+    [Theory]
+    [InlineData(UserAdminRefusal.UsernameInvalid, true, false)]
+    [InlineData(UserAdminRefusal.UsernameTaken, true, false)]
+    [InlineData(UserAdminRefusal.DisplayNameMissing, false, true)]
+    [InlineData(UserAdminRefusal.AdminGrantsMissing, false, false)]
+    public async Task ACreateRefusal_AboutAField_IsSaidUnderIt(UserAdminRefusal refusal, bool username, bool displayName)
+    {
+        var port = Port();
+        port.OnCreate = (_, _) => UserAdminResult.Refused(refusal);
+        var viewModel = await LoadedAsync(port);
+        viewModel.OpenFormCommand.Execute(null);
+        viewModel.NewUsername = "lucia";
+        viewModel.NewDisplayName = "Lucía Díaz";
+
+        await viewModel.CreateCommand.ExecuteAsync(null);
+
+        var text = refusal.OperatorText();
+        Assert.Equal(username ? text : null, viewModel.UsernameError);
+        Assert.Equal(displayName ? text : null, viewModel.DisplayNameError);
+        Assert.Equal(username || displayName ? null : text, viewModel.RefusalMessage);
+        Assert.Equal(username || displayName, viewModel.HasFormErrors);
+        Assert.True(viewModel.IsFormOpen);
+
+        viewModel.CloseFormCommand.Execute(null);
+        Assert.Equal((null, null, false), (viewModel.UsernameError, viewModel.DisplayNameError, viewModel.HasFormErrors));
+    }
+
+    /// <summary>Canvas "Usuarios": under the list, how many users it holds, after a completed read only.</summary>
+    [Fact]
+    public async Task TheCount_IsSaidUnderTheList()
+    {
+        var port = Port();
+        var viewModel = new UsersViewModel(port, new FakeClipboard());
+        Assert.Null(viewModel.CountText);
+
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        Assert.Equal("4 usuarios", viewModel.CountText);
+
+        port.Users = [port.Users[0]];
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        Assert.Equal("1 usuario", viewModel.CountText);
+    }
+
+    /// <summary>Canvas "Usuarios": "Copiar" says "Copiada" once copied; a failed copy does not, and the next password starts over.</summary>
+    [Fact]
+    public async Task Copy_SaysCopiada_OnlyWhenItCopied()
+    {
+        var clipboard = new FakeClipboard { Fails = true };
+        var viewModel = await LoadedAsync(Port(), clipboard);
+        await viewModel.ResetCommand.ExecuteAsync(Row(viewModel, SofiaId));
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        viewModel.CopyCommand.Execute(null);
+        Assert.False(viewModel.IsCopied);
+
+        clipboard.Fails = false;
+        viewModel.CopyCommand.Execute(null);
+        Assert.True(viewModel.IsCopied);
+        Assert.Null(viewModel.CopyMessage);
+
+        viewModel.DismissCommand.Execute(null);
+        Assert.False(viewModel.IsCopied);
     }
 
     /// <summary>Spec Test 16: every refusal reaches the screen as its own text, never as the generic error.</summary>
