@@ -63,8 +63,11 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     private readonly IReciboReader _reader;
     private readonly IAgencyClock _clock;
     private readonly ReciboPrinting? _printing;
+    private readonly Func<Guid, Task>? _openContract;
+    private readonly Func<long, Task>? _findInRecent;
 
     private IReadOnlyList<string> _adjustmentWarnings = [];
+    private long? _unshownLocatarioNumber;
     private CollectionRequest? _previewRequest;
     private CancellationTokenSource? _previewCancellation;
     private int _previewVersion;
@@ -82,7 +85,9 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         IDueAdjustmentQuery adjustments,
         IReciboReader reader,
         IAgencyClock clock,
-        ReciboPrinting? printing = null)
+        ReciboPrinting? printing = null,
+        Func<Guid, Task>? openContract = null,
+        Func<long, Task>? findInRecent = null)
     {
         ArgumentNullException.ThrowIfNull(desk);
         ArgumentNullException.ThrowIfNull(directory);
@@ -96,12 +101,20 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         _reader = reader;
         _clock = clock;
         _printing = printing;
+        _openContract = openContract;
+        _findInRecent = findInRecent;
 
         Picker = new AccountPickerViewModel(directory, ChooseAccountAsync, () => !_committing);
         ContinueCommand = new AsyncRelayCommand(ContinueAsync, CanContinue);
         CommitCommand = new AsyncRelayCommand(CommitAsync, CanCommit);
         BackToDataCommand = new AsyncRelayCommand(BackToDataAsync, CanGoBackToData);
         ChangeAccountCommand = new RelayCommand(() => IsChoosingAccount = true, CanChangeAccount);
+        OpenContractCommand = new AsyncRelayCommand(
+            () => Account is { } account && _openContract is { } open ? open(account.ContractId) : Task.CompletedTask,
+            () => IsContractOffered);
+        FindInRecentCommand = new AsyncRelayCommand(
+            () => _unshownLocatarioNumber is { } number && _findInRecent is { } find ? find(number) : Task.CompletedTask,
+            () => _findInRecent is not null && _unshownLocatarioNumber is not null);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
@@ -124,6 +137,23 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
 
     /// <summary>"Cambiar cuenta" and "Cobrar otra cuenta": the search again. The account stays until another is chosen.</summary>
     public IRelayCommand ChangeAccountCommand { get; }
+
+    /// <summary>
+    /// "Ir a Contratos" (canvas "CajaErrBloqueo", task 12.3d): opens the contract of an account blocked by its missing honorarios
+    /// rate, the one block fixed in the contract. Offered only for it, and only with a contracts screen to open.
+    /// </summary>
+    public IAsyncRelayCommand OpenContractCommand { get; }
+
+    public bool IsContractOffered => _openContract is not null && Account is { Readiness.RateEntered: false };
+
+    /// <summary>
+    /// "Buscar en Cobros recientes" (canvas "CajaErrRecibos", task 12.3d): a payment recorded whose recibos could not be shown is
+    /// opened there by its locatario number. Offered only then.
+    /// </summary>
+    public IAsyncRelayCommand FindInRecentCommand { get; }
+
+    /// <summary>Whether a Cobros recientes screen exists to search in.</summary>
+    public bool IsRecentOffered => _findInRecent is not null;
 
     /// <summary>The step the screen shows.</summary>
     public DeskStep Step =>
@@ -248,9 +278,13 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     [ObservableProperty]
     private ReciboViewModel? _recibo;
 
-    /// <summary>The unset starting number, from readiness (D8): it blocks the summary before any commit.</summary>
-    public string? ReadinessBlock => Account is { Readiness.StartingNumberSet: false }
-        ? CollectionRefusal.CutoverNotSet.OperatorText()
+    /// <summary>
+    /// What the account's readiness says stops it, in the "No se puede cobrar esta cuenta" card (canvas "CajaErrBloqueo"): the
+    /// missing honorarios rate, the frozen account and the unset starting number (D8), each in the domain's own words, as the
+    /// account search names them. It blocks the summary before any commit.
+    /// </summary>
+    public string? ReadinessBlock => Account is { } account && ReadinessText.Problems(account.Readiness) is { Count: > 0 } problems
+        ? string.Join(" ", problems)
         : null;
 
     /// <summary>What an empty period takes: the one the preview chose ("Automático: 11/2026").</summary>
@@ -460,7 +494,22 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         OnInputChanged();
     }
 
-    partial void OnAccountChanged(AccountListing? value) => OnPropertyChanged(nameof(ReadinessBlock));
+    partial void OnAccountChanged(AccountListing? value)
+    {
+        OnPropertyChanged(nameof(ReadinessBlock));
+        OnPropertyChanged(nameof(IsContractOffered));
+        OpenContractCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIssuedNoticeChanged(string? value)
+    {
+        if (value is null)
+        {
+            _unshownLocatarioNumber = null;
+        }
+
+        FindInRecentCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnPreviewChanged(CollectionPreview? value)
     {
@@ -613,9 +662,11 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         _previewRequest = request;
 
         // At the owed step "not the total" is the expected answer, not an error (spec test 12).
+        // A block the account's readiness already names is said once, in its card, not again under the amount.
         RefusalMessage = preview.Refusal switch
         {
             null => null,
+            _ when ReadinessBlock is not null => null,
             CollectionRefusal.AmountNotTotal when !HandedTyped => null,
             var refusal => refusal.Value.OperatorText(),
         };
@@ -760,6 +811,7 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
 
         if (payment is null)
         {
+            _unshownLocatarioNumber = result.LocatarioNumber!.Value;
             IssuedNotice = DeskTexts.RecibosNotShown(result.LocatarioNumber!.Value, result.PropietarioNumber!.Value);
         }
         else

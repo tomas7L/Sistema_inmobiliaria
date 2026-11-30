@@ -436,6 +436,30 @@ public class CashDeskCommitTests
         Assert.Null(desk.Runner.ErrorMessage);
     }
 
+    /// <summary>
+    /// Task 12.3d, canvas "CajaErrRecibos" (Tomás, 2026-11-30): when the recibos of a recorded payment cannot be shown,
+    /// "Buscar en Cobros recientes" opens that screen on the locatario number; nothing is offered before a payment is issued.
+    /// </summary>
+    [Fact]
+    public async Task RecibosThatCannotBeShown_AreSearchedInCobrosRecientes()
+    {
+        var kit = new CashDeskTestKit();
+        var searched = new List<long>();
+        kit.Reader.Throws = true;
+        kit.Desk.OnCommit = (_, _) => Task.FromResult(CollectionResult.Committed(Guid.NewGuid(), 31001));
+        var desk = new CashDeskViewModel(kit.Desk, kit.Directory, kit.Adjustments, kit.Reader, kit.Clock,
+            findInRecent: number => { searched.Add(number); return Task.CompletedTask; });
+        await desk.ChooseAccountAsync(Account());
+        await TypeHandedAsync(desk, "598.260");
+        await desk.ContinueCommand.ExecuteAsync(null);
+        Assert.False(desk.FindInRecentCommand.CanExecute(null));
+
+        await desk.CommitCommand.ExecuteAsync(null);
+        await desk.FindInRecentCommand.ExecuteAsync(null);
+
+        Assert.Equal([31001L], searched);
+    }
+
     /// <summary>12.3d: a summary shown and not confirmed is a cobro Cerrar sesión warns about; once committed, nothing.</summary>
     [Fact]
     public async Task ASummaryNotConfirmed_IsPendingWork_UntilCommitted()

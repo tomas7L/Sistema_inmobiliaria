@@ -33,6 +33,19 @@ public class ReciboPrintingTests
             new(Reader.Payments[CollectionId], Printing(agency));
     }
 
+    /// <summary>
+    /// Task 12.3d, canvas "CajaRecibos" (Tomás, 2026-11-30): the recibo on screen carries the agency's name under its number,
+    /// from the same configuration the printed sheet uses; with none configured, none is shown.
+    /// </summary>
+    [Fact]
+    public void TheRecibo_OnScreen_CarriesTheAgencysName()
+    {
+        var kit = new Kit();
+
+        Assert.All(kit.Shown().Copies, c => Assert.Equal("Agencia de Prueba", c.AgencyName));
+        Assert.All(new ReciboViewModel(kit.Reader.Payments[kit.CollectionId]).Copies, c => Assert.Null(c.AgencyName));
+    }
+
     /// <summary>Spec test 16, nothing-printed half: a commit sends nothing to the printer, and Print is offered.</summary>
     [Fact]
     public async Task ACommit_PrintsNothing_AndOffersPrint()

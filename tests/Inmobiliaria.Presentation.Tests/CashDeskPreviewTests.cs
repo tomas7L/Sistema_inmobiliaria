@@ -104,6 +104,54 @@ public class CashDeskPreviewTests
     }
 
     /// <summary>
+    /// Task 12.3d, canvas "CajaErrBloqueo" (Tomás, 2026-11-30): an account whose contract has no honorarios rate is blocked in
+    /// the card, with the rate's own text and nothing repeated under the amount; "Ir a Contratos" opens that contract.
+    /// </summary>
+    [Fact]
+    public async Task AMissingRate_BlocksInTheCard_AndOffersItsContract()
+    {
+        var kit = new CashDeskTestKit();
+        var contractId = Guid.NewGuid();
+        var opened = new List<Guid>();
+        var desk = new CashDeskViewModel(kit.Desk, kit.Directory, kit.Adjustments, kit.Reader, kit.Clock,
+            openContract: id => { opened.Add(id); return Task.CompletedTask; });
+        kit.Desk.OnPreview = request => Task.FromResult(
+            PreviewFor(request, Ledger, Today) with { Refusal = CollectionRefusal.RateNeverEntered });
+        await desk.ChooseAccountAsync(Account(new AccountReadiness(false, false, true), contractId));
+
+        await TypeHandedAsync(desk, "598.260");
+
+        Assert.Equal(CollectionRefusal.RateNeverEntered.OperatorText(), desk.ReadinessBlock);
+        Assert.Null(desk.RefusalMessage);
+        Assert.False(desk.ContinueCommand.CanExecute(null));
+        Assert.True(desk.IsContractOffered);
+
+        await desk.OpenContractCommand.ExecuteAsync(null);
+        Assert.Equal([contractId], opened);
+    }
+
+    /// <summary>
+    /// Task 12.3d: a frozen account or an unset starting number is blocked in the card too, but is not fixed in the contract, so
+    /// "Ir a Contratos" is not offered; nor is it without a contracts screen to open.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, true, true)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, false, true, false)]
+    public async Task OtherBlocks_DoNotOfferTheContract(bool rate, bool frozen, bool startingNumber, bool withScreen)
+    {
+        var kit = new CashDeskTestKit();
+        var desk = new CashDeskViewModel(kit.Desk, kit.Directory, kit.Adjustments, kit.Reader, kit.Clock,
+            openContract: withScreen ? _ => Task.CompletedTask : null);
+
+        await desk.ChooseAccountAsync(Account(new AccountReadiness(rate, frozen, startingNumber)));
+
+        Assert.NotNull(desk.ReadinessBlock);
+        Assert.False(desk.IsContractOffered);
+        Assert.False(desk.OpenContractCommand.CanExecute(null));
+    }
+
+    /// <summary>
     /// Spec test 13, D8: an unset starting number blocks before any summary, with the text naming the
     /// starting recibo number and where an Admin sets it, never a contract's cutover date.
     /// </summary>

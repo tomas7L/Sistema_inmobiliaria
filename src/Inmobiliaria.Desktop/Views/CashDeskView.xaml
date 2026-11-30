@@ -450,6 +450,10 @@
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Elegir otra cuenta" Style="{StaticResource Theme.SmallGhostButton}" VerticalAlignment="Center"
                                 Margin="12,0,0,0" Command="{Binding ChangeAccountCommand}" />
+                        <!-- Only for the missing honorarios rate, the one block fixed in the contract (task 12.3d). -->
+                        <Button DockPanel.Dock="Right" Content="Ir a Contratos" Style="{StaticResource Theme.SmallGhostButton}" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Command="{Binding OpenContractCommand}"
+                                Visibility="{Binding IsContractOffered, Converter={StaticResource Shown}}" />
                         <StackPanel>
                             <TextBlock Text="No se puede cobrar esta cuenta" Style="{StaticResource AlertTitle}" />
                             <TextBlock Text="{Binding ReadinessBlock}" TextWrapping="Wrap" />
@@ -810,8 +814,11 @@
                 <!-- Issued, but the recibos could not be read back (canvas "CajaErrRecibos"): never charge again. -->
                 <Border Style="{StaticResource AlertBad}" Padding="20,14" Visibility="{Binding IssuedNotice, Converter={StaticResource Set}}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Cobrar otra cuenta" Style="{StaticResource Theme.GhostButton}" VerticalAlignment="Center"
-                                Margin="12,0,0,0" Command="{Binding ChangeAccountCommand}" />
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button Content="Buscar en Cobros recientes" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding FindInRecentCommand}"
+                                    Margin="0,0,0,8" Visibility="{Binding IsRecentOffered, Converter={StaticResource Shown}}" />
+                            <Button Content="Cobrar otra cuenta" Style="{StaticResource Theme.GhostButton}" Command="{Binding ChangeAccountCommand}" />
+                        </StackPanel>
                         <StackPanel>
                             <TextBlock Text="El cobro quedó registrado, pero no se pudieron mostrar los recibos" Style="{StaticResource AlertTitle}" />
                             <TextBlock Text="{Binding IssuedNotice}" TextWrapping="Wrap" />

@@ -181,6 +181,12 @@ public partial class App : Application
 
             // The desk is registered only with valid recargo terms (design D16); without it the shell's entry
             // is disabled with the setting named, and no desk is built.
+            MainWindow? mainWindow = null;
+
+            // The desk's "Ir a Contratos" and "Buscar en Cobros recientes" (task 12.3d) open screens built after it.
+            ContractsViewModel? contractsScreen = null;
+            RecentCollectionsViewModel? recentScreen = null;
+
             var cashDeskViewModel = _sessionProvider.GetService<ICollectionDesk>() is { } collectionDesk
                 ? new CashDeskViewModel(
                     collectionDesk,
@@ -188,10 +194,25 @@ public partial class App : Application
                     _sessionProvider.GetRequiredService<IDueAdjustmentQuery>(),
                     reader,
                     _sessionProvider.GetRequiredService<IAgencyClock>(),
-                    printing)
+                    printing,
+                    openContract: async contractId =>
+                    {
+                        if (contractsScreen is not null)
+                        {
+                            mainWindow?.ShowScreen(NavigationTarget.Contracts);
+                            await contractsScreen.OpenContractAsync(contractId);
+                        }
+                    },
+                    findInRecent: async number =>
+                    {
+                        if (recentScreen is not null)
+                        {
+                            mainWindow?.ShowScreen(NavigationTarget.RecentCollections);
+                            recentScreen.NumberText = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            await recentScreen.FindCommand.ExecuteAsync(null);
+                        }
+                    })
                 : null;
-
-            MainWindow? mainWindow = null;
 
             // Voiding is planned with the same recargo terms as the desk, so it exists only with the desk (D16). Its "Cancelar"
             // and "Volver a Cobros recientes" open that screen (canvas "CajaAnular").
@@ -208,6 +229,7 @@ public partial class App : Application
                     await voidingViewModel.OpenAsync(collectionId);
                 }
             }, canVoid: voidingViewModel is not null, printing: printing);
+            recentScreen = recentViewModel;
 
             // Mora measures recargo with the desk's terms and opens a row at the desk, so it exists only with the desk (mora
             // design D6, D7).
@@ -274,6 +296,7 @@ public partial class App : Application
                     _sessionProvider.GetRequiredService<IPartyRegistry>(),
                     _sessionProvider.GetRequiredService<IUnitRegistry>(),
                     detail));
+            contractsScreen = contractsViewModel;
 
             // Personas is for both roles (gestion-de-alquileres spec Requirement 22).
             var partiesViewModel = new PartiesViewModel(_sessionProvider.GetRequiredService<IPartyRegistry>());
