@@ -355,6 +355,8 @@ and Typed Lines", "The Recibo Is Labelled Non-Fiscal"). When it is annulled the 
 that it is annulled with the number, the reason, the user and the time (`receipt`: "A Recibo Is Never
 Edited or Deleted; an Annulment Is Appended"). A number that matches no recibo MUST say so and show
 nothing else. How many entries the list holds is design's (Parameters Left to Design).
+Any payment, older ones included, is also found by the tenant's printed name ("A Name Searches Every Payment
+When the Operator Asks").
 
 #### Scenario: Either number finds the pair
 
@@ -644,6 +646,125 @@ show that the pair is annulled and MUST NOT print (Requirement 12).
 - WHEN the result is shown
 - THEN nothing MUST be sent to a printer, and Print MUST be available for the now-annulled recibos
 
+<!-- Added from busqueda-de-cobros-por-inquilino (archived 2026-11-30). Decision, Requirement and Finding numbers inside
+     these four requirements refer to that change's spec: openspec/changes/archive/2026-11-30-busqueda-de-cobros-por-inquilino/spec.md -->
+
+### Requirement: A Name Searches Every Payment When the Operator Asks
+
+The Cobros recientes search MUST keep filtering the recent list as the operator types, by number or by name, as it does
+today. When the operator presses **Enter** with text that is not a recibo number, the screen MUST search the **history** for
+payments whose printed name matches (Requirement 2) and show them (Requirement 3). Enter with a number MUST keep finding that
+recibo's pair as today. Enter with nothing typed MUST keep asking for a number as today. Enter with fewer than two letters,
+folded, MUST NOT search and MUST ask for at least two (Decision 11).
+
+#### Scenario: An old payment is found by name
+
+- GIVEN a payment for "Prueba, Maria" recorded before the 50 newest
+- WHEN the operator types "maria" and presses Enter
+- THEN that payment MUST be among the results
+
+#### Scenario: Typing alone does not search the history
+
+- GIVEN the same payment
+- WHEN the operator types "maria" and does not press Enter
+- THEN only the recent list MUST be filtered, and the history MUST NOT be read
+
+#### Scenario: One letter is not searched
+
+- GIVEN the operator types "m"
+- WHEN she presses Enter
+- THEN the history MUST NOT be read, and the screen MUST ask for at least two letters
+
+#### Scenario: A number still finds its pair
+
+- GIVEN recibos 24304 and 24305
+- WHEN the operator types "24305" and presses Enter
+- THEN the pair MUST be shown, as before this change
+
+### Requirement: The Name Matched Is the One Printed on the Recibo
+
+A payment MUST match when its locatario recibo's printed name, folded, contains the typed text, folded and trimmed
+(Decisions 3 and 4). The propietario recibo carries the same name and MUST NOT make a payment appear twice.
+
+#### Scenario: Case and accents are ignored
+
+- GIVEN a payment printed for "Gómez, Raúl"
+- WHEN the operator searches "gomez raul" and, separately, "GÓMEZ"
+- THEN "GÓMEZ" MUST match
+- AND "gomez raul" MUST NOT match, because the printed name has a comma between the two, as at the account search
+
+#### Scenario: A later correction does not move old payments
+
+- GIVEN a payment printed for "Perez, Maria", and the person later corrected to "Pérez, María José"
+- WHEN the operator searches "maria jose"
+- THEN that payment MUST NOT match
+- AND a search for "perez, maria" MUST match it
+
+### Requirement: The Results Read and Act Like the Recent List
+
+The results MUST be the matching payments, newest first by when they were recorded, at most 50 (Decision 5). Each MUST show
+both numbers, the tenant, the period, the received and recorded dates and whether it is annulled, and MUST open and offer
+voiding exactly as a recent-list entry does (Decision 6). The results MUST take the recent list's place under a heading that
+names the search; emptying the search MUST bring the recent list back (Decision 7), and changing the text MUST drop the
+results and filter the recent list again, until Enter searches again. When more than 50 payments match, the
+screen MUST say that only the 50 newest are shown. When none match, it MUST say so in words and show no list (Decision 8).
+Both roles MUST be able to search (Decision 9).
+
+#### Scenario: Newest first, annulled flagged
+
+- GIVEN three payments for one tenant, one of them annulled
+- WHEN the operator searches that tenant
+- THEN all three MUST be shown, newest recorded first
+- AND the annulled one MUST be flagged
+
+#### Scenario: Only the 50 newest, said
+
+- GIVEN 51 payments matching one search
+- WHEN the operator searches it
+- THEN the 50 newest MUST be shown
+- AND the screen MUST say that only the 50 newest are shown
+
+#### Scenario: Nothing matches
+
+- GIVEN no payment printed with "zzz"
+- WHEN the operator searches "zzz"
+- THEN the screen MUST say no payment has that tenant and MUST show no list
+
+#### Scenario: A result opens and voids like any entry
+
+- GIVEN a live payment among the results
+- WHEN the operator opens it
+- THEN both recibos MUST be shown, and voiding MUST be offered as from the recent list
+
+#### Scenario: Back to the recent list
+
+- GIVEN results on screen
+- WHEN the operator empties the search
+- THEN the recent list MUST be shown again
+
+#### Scenario: Typing again drops the results
+
+- GIVEN results for "maria" on screen
+- WHEN the operator adds a letter
+- THEN the results MUST go, and the recent list MUST be filtered by the new text
+
+#### Scenario: An Empleado searches
+
+- GIVEN an Empleado session
+- WHEN she searches a tenant whose payments an Admin recorded
+- THEN they MUST be shown
+
+### Requirement: The Recent List's Own Filter Points to the Full Search
+
+When the typed name matches nothing among the recent list, the screen MUST say so and tell the operator that Enter searches
+all payments (Decision 12). It MUST NOT send the operator to a recibo number.
+
+#### Scenario: Nothing among the 50
+
+- GIVEN no recent payment printed with "vera"
+- WHEN the operator types "vera"
+- THEN the screen MUST say that none of the 50 newest is for "vera" and that Enter searches all payments
+
 ## Tests
 
 8. **The account directory finds by tenant, unit and contract, ignoring case and accents, for both roles,
@@ -703,6 +824,22 @@ show that the pair is annulled and MUST NOT print (Requirement 12).
 26. **The voiding pre-gate follows the table (7 days both roles, 8 to 30 Admin only, 31 none, annulled
     none), and a database refusal after an out-of-date pre-gate is shown as the refusal.**
     *(Presentation.Tests for the pre-gate; Infrastructure.Tests already prove the database's side)*
+
+27. **Enter with a name reads the history and shows its matches; typing alone does not read it; Enter with one letter does not
+   read it and asks for two; Enter with a number and with nothing behave as before.** *(Presentation.Tests, port faked)*
+28. **The reader finds a payment older than the newest ones by a folded part of its printed name, ignoring case and accents;
+   the propietario recibo does not duplicate it; fewer than two letters find nothing without a query.** *(Infrastructure.Tests)*
+29. **The reader matches the printed name, not the person's current one: after the person's name is changed, the old payment
+   is found under the old text and not under the new.** *(Infrastructure.Tests)*
+30. **The reader returns matches newest first by recorded time, with the annulled flag, at most 50, and says whether more
+   matched.** *(Infrastructure.Tests)*
+31. **The results replace the list under a heading that names the search; the "only the 50 newest" note shows only when more
+   matched; no match says so and shows no list; emptying the search brings the recent list back.** *(Presentation.Tests)*
+32. **A result opens its pair and offers voiding exactly as a recent-list entry.** *(Presentation.Tests)*
+33. **Both roles can search.** *(Infrastructure.Tests, run as each role)*
+34. **A name with no match among the 50 says that Enter searches all payments, and no longer mentions a recibo number.**
+   *(Presentation.Tests)*
+35. **Changing the text after a search drops the results and filters the recent list again.** *(Presentation.Tests)*
 
 **By hand, in verify (printing's paper behaviour; nothing here can run on CI)**
 

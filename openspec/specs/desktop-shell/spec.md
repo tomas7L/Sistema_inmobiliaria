@@ -151,6 +151,71 @@ keep passing.
 - WHEN the services are built
 - THEN the desk MUST NOT open, and no default MUST replace the value
 
+<!-- Added from mora (archived 2026-11-30). Decision, Requirement and Finding numbers and the R# tags inside these
+     requirements refer to that change's spec: openspec/changes/archive/2026-11-30-mora/spec.md -->
+
+### Requirement: Both Roles Reach the Mora List
+
+The navigation MUST offer Mora to Admin and Empleado alike (P5). With invalid recargo settings, the entry MUST be shown
+disabled with the same reason Caja de cobranza shows (Decision 11), and the list MUST NOT be computed with any default.
+
+#### Scenario: An Empleado opens Mora
+
+- GIVEN "maria" holds the Empleado role and the settings are valid
+- WHEN she looks at the navigation
+- THEN Mora MUST be offered and available
+
+#### Scenario: Invalid settings disable it with the reason
+
+- GIVEN the recargo settings are invalid
+- WHEN either role looks at the navigation
+- THEN Mora MUST be shown disabled, naming the setting to fix
+
+### Requirement: The List Is Read Fresh, Worst First, and Says What It Covers
+
+The screen MUST read the worklist when it opens and again when the operator asks (Decision 13), never patch it from what it
+showed before, and MUST show that it is loading meanwhile. Rows MUST be ordered by days overdue, most first, then by tenant
+name (Decision 14). Each row MUST show the tenant, units, short id, status, days overdue, amount owed and recargo, and a
+frozen account MUST show the date its recargo was frozen.
+
+The screen MUST say what the figures cover and what they do not: rent, instalments and recargo; never tasa municipal,
+seguros or otros conceptos (`contract-account` "The Balance Names What It Covers", `spec.md:450`). It MUST NOT add amount
+owed and recargo together: the first already includes the second (`MoraAccount.cs`).
+
+An empty list MUST say that no account is in mora (Decision 12). A failure reading it MUST show a message and leave the
+window open, as `desktop-shell` already requires of every screen.
+
+#### Scenario: Worst first
+
+- GIVEN accounts overdue by 5, 38 and 200 days
+- WHEN Mora opens
+- THEN the 200-day account MUST be first and the 5-day account last
+
+#### Scenario: Nobody is in mora
+
+- GIVEN no account in mora
+- WHEN Mora opens
+- THEN it MUST say so in words
+
+#### Scenario: Reading fails
+
+- GIVEN the database cannot be reached
+- WHEN Mora opens
+- THEN it MUST show a message and the window MUST stay open
+
+### Requirement: A Row Opens Its Account at the Cash Desk
+
+Choosing a row SHOULD open that account at the cash desk (P7). This requirement is **weak**: design MAY drop it if
+opening the desk on a given account needs more than the navigation already offers, and says so in its Findings.
+
+#### Scenario: From the list to the account
+
+- GIVEN Mora lists an account
+- WHEN the operator chooses its row
+- THEN the cash desk MUST open on that account
+
+---
+
 ## Tests
 
 1. **The main window shows the display name and role of the session it was built from.**
@@ -168,3 +233,15 @@ keep passing.
    *(Infrastructure.Tests)*
 8. **An Empleado session calling create, reset, deactivate or reactivate is refused by the database and
    nothing changes.** *(Infrastructure.Tests)*
+
+9. **Both roles see Mora; with invalid recargo settings it is disabled with the same reason as Caja de cobranza.** R5
+   *(Presentation.Tests, beside `ShellViewModelTests`)*
+10. **The view-model orders rows by days overdue, then tenant name; shows the frozen date when there is one; never shows
+    amount owed plus recargo as a sum; and carries the coverage text.** R6 *(Presentation.Tests)*
+11. **An empty list produces the "no account in mora" state; a failing read produces a message and no exception.** R6
+    *(Presentation.Tests)*
+12. **Refreshing reads the port again and replaces every row.** R6 *(Presentation.Tests)*
+13. **Choosing a row asks the shell to open the cash desk on that account**, unless design drops Requirement 7. R7
+    *(Presentation.Tests)*
+14. **The worklist resolves from the session's services with the configured recargo terms, and is not offered when they are
+    invalid.** R5 *(Infrastructure.Tests, beside the existing composition guards)*
