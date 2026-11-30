@@ -118,7 +118,7 @@ public class RecentCollectionsViewModelTests
 
         Assert.Equal(shown, recent.Shown.Count);
         Assert.Equal(
-            shown == 0 ? "Entre los 50 más recientes no hay ningún cobro de \"ruiz\". Para uno anterior, búsquelo por número de recibo." : null,
+            shown == 0 ? "Entre los 50 más recientes no hay ningún cobro de \"ruiz\". Presione Enter para buscarlo entre todos los cobros." : null,
             recent.ListMessage);
     }
 
@@ -157,21 +157,142 @@ public class RecentCollectionsViewModelTests
         Assert.Single(recent.Shown);
     }
 
-    /// <summary>Seen live (2026-11-30): Enter on a name said "Escriba el número…"; the filter has already answered for a name.</summary>
-    [Fact]
-    public async Task EnterOnAName_LeavesTheFilterAsTheAnswer()
+    private static RecentCollection Named(long number, string tenant) => Entry(number, false) with { Tenant = tenant };
+
+    private static async Task<(FakeReciboReader Reader, RecentCollectionsViewModel Recent)> LoadedAsync(params RecentCollection[] recent)
     {
-        var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
-        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
-        await recent.LoadCommand.ExecuteAsync(null);
-        recent.NumberText = "ruiz";
-        var listMessage = recent.ListMessage;
+        var reader = new FakeReciboReader { Recent = [.. recent] };
+        var model = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await model.LoadCommand.ExecuteAsync(null);
+        return (reader, model);
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec test 1: typing a name filters the newest 50 only; Enter with it reads every payment
+    /// and shows the matches in the list's place, under a heading that names the search.
+    /// </summary>
+    [Fact]
+    public async Task EnterOnAName_SearchesEveryPayment_AndShowsTheResultsInTheListsPlace()
+    {
+        var (reader, recent) = await LoadedAsync(Named(31001, "Gómez, Luis"));
+        var old = Named(24001, "Pérez, María");
+        reader.TenantResult = new TenantSearchResult([old], HasMore: false);
+
+        recent.NumberText = "maria";
+        Assert.Empty(reader.TenantSearches);
+        Assert.Empty(recent.Shown);
 
         await recent.FindCommand.ExecuteAsync(null);
 
+        Assert.Equal([("maria", RecentCollectionsViewModel.Limit)], reader.TenantSearches);
+        Assert.Equal([old.CollectionId], recent.Shown.Select(e => e.CollectionId));
+        Assert.Equal(("maria", "Cobros de \"maria\""), (recent.SearchedName, recent.ListTitle));
+        Assert.Null(recent.FooterText);
+        Assert.Null(recent.ListMessage);
         Assert.Null(recent.FindMessage);
-        Assert.Equal(listMessage, recent.ListMessage);
+    }
+
+    /// <summary>busqueda-de-cobros-por-inquilino spec test 1: fewer than two letters, folded, read nothing and ask for two.</summary>
+    [Theory]
+    [InlineData("m")]
+    [InlineData(" á ")]
+    public async Task EnterOnOneLetter_ReadsNothing_AndAsksForTwo(string typed)
+    {
+        var (reader, recent) = await LoadedAsync(Named(31001, "Gómez, Luis"));
+        recent.NumberText = typed;
+
+        await recent.FindCommand.ExecuteAsync(null);
+
+        Assert.Empty(reader.TenantSearches);
+        Assert.Equal("Escriba al menos dos letras del nombre del inquilino.", recent.FindMessage);
+        Assert.Null(recent.SearchedName);
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec test 5: the recent list keeps its own title and footer; more than 50 matches say
+    /// that only the newest 50 show; no match says so and shows no list.
+    /// </summary>
+    [Fact]
+    public async Task TheResults_SayWhenMoreMatched_AndWhenNothingDid()
+    {
+        var (reader, recent) = await LoadedAsync(Named(31001, "Gómez, Luis"));
+        Assert.Equal(
+            ("Cobros", "Se muestran los 50 más recientes. Los anteriores se encuentran con Enter, por número o por inquilino."),
+            (recent.ListTitle, recent.FooterText));
+
+        reader.TenantResult = new TenantSearchResult([Named(24001, "Pérez, María")], HasMore: true);
+        recent.NumberText = "perez";
+        await recent.FindCommand.ExecuteAsync(null);
+        Assert.Equal("Se muestran los 50 cobros más recientes de \"perez\". Escriba más del nombre para acotar.", recent.FooterText);
+
+        reader.TenantResult = new TenantSearchResult([], HasMore: false);
+        recent.NumberText = "zzz";
+        await recent.FindCommand.ExecuteAsync(null);
+        Assert.Empty(recent.Shown);
+        Assert.Equal("No hay ningún cobro de \"zzz\".", recent.ListMessage);
+        Assert.Null(recent.FooterText);
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec tests 5 and 9: typing again drops the results and filters the newest 50 again;
+    /// emptying the search brings the whole recent list back. Neither reads the history.
+    /// </summary>
+    [Fact]
+    public async Task TypingAgain_DropsTheResults_AndFiltersTheRecentListAgain()
+    {
+        var (reader, recent) = await LoadedAsync(Named(31001, "Gómez, Luis"), Named(31003, "Pérez, María"));
+        reader.TenantResult = new TenantSearchResult([Named(24001, "Pérez, María")], HasMore: false);
+        recent.NumberText = "perez";
+        await recent.FindCommand.ExecuteAsync(null);
+
+        recent.NumberText = "perez, m";
+        Assert.Null(recent.SearchedName);
+        Assert.Equal(["N° 31003 / 31004"], recent.Shown.Select(e => e.NumbersText));
+        Assert.Equal("Cobros", recent.ListTitle);
+
+        recent.NumberText = string.Empty;
+        Assert.Equal(2, recent.Shown.Count);
+        Assert.Single(reader.TenantSearches);
+    }
+
+    /// <summary>busqueda-de-cobros-por-inquilino spec test 6: a result opens its pair and is voided as any entry.</summary>
+    [Fact]
+    public async Task AResult_OpensAndVoidsLikeAnyEntry()
+    {
+        Guid? voided = null;
+        var reader = new FakeReciboReader();
+        var recent = new RecentCollectionsViewModel(reader, id => { voided = id; return Task.CompletedTask; });
+        await recent.LoadCommand.ExecuteAsync(null);
+        var old = Named(24001, "Pérez, María");
+        reader.Payments[old.CollectionId] = Issued(old.CollectionId, 24001);
+        reader.TenantResult = new TenantSearchResult([old], HasMore: false);
+        recent.NumberText = "perez";
+        await recent.FindCommand.ExecuteAsync(null);
+        var result = recent.Shown.Single();
+
+        await recent.OpenCommand.ExecuteAsync(result);
+        Assert.Equal(["N° 24001", "N° 24002"], recent.Recibo!.Copies.Select(c => c.NumberText));
+
+        await recent.VoidCommand.ExecuteAsync(result);
+        Assert.Equal(old.CollectionId, voided);
+    }
+
+    /// <summary>busqueda-de-cobros-por-inquilino design §10: a name search closes the pair on screen, so its results show.</summary>
+    [Fact]
+    public async Task ANameSearch_ClosesThePairOnScreen()
+    {
+        var reader = new FakeReciboReader();
+        var id = Guid.NewGuid();
+        reader.Payments[id] = Issued(id, 31001);
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask) { NumberText = "31001" };
+        await recent.FindCommand.ExecuteAsync(null);
+        Assert.NotNull(recent.Recibo);
+
+        recent.NumberText = "perez";
+        await recent.FindCommand.ExecuteAsync(null);
+
         Assert.Null(recent.Recibo);
+        Assert.Equal("perez", recent.SearchedName);
     }
 
     [Fact]

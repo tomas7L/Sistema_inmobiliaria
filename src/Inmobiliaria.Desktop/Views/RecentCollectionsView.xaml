@@ -61,7 +61,7 @@
 
         <StackPanel>
             <TextBlock Text="Cobros recientes" Style="{StaticResource Theme.Title}" />
-            <TextBlock Text="Los 50 cobros más nuevos, con los dos números de recibo. Los anteriores se buscan por número." Style="{StaticResource Theme.Subtitle}" />
+            <TextBlock Text="Los 50 cobros más nuevos, con los dos números de recibo. Los anteriores se buscan por número o por inquilino." Style="{StaticResource Theme.Subtitle}" />
         </StackPanel>
 
         <!-- The number search: typing filters the list; Enter finds the number among all the recibos. -->
@@ -82,7 +82,7 @@
                         </Canvas>
                     </Viewbox>
                 </Grid>
-                <TextBlock Text="El nombre busca entre los 50 más recientes, sin importar tildes ni mayúsculas. Un número con Enter se busca también entre los anteriores." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
+                <TextBlock Text="Mientras escribe, busca entre los 50 más recientes. Con Enter, busca el número o el inquilino entre todos los cobros. Sin importar tildes ni mayúsculas." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 
@@ -116,7 +116,7 @@
                 </Grid.RowDefinitions>
                 <DockPanel Margin="14,10,14,6">
                     <Button DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Theme.SmallGhostButton}" Command="{Binding LoadCommand}" />
-                    <TextBlock Text="Cobros" Style="{StaticResource Theme.CardTitle}" Margin="0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ListTitle}" Style="{StaticResource Theme.CardTitle}" Margin="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
 
                 <DataGrid Grid.Row="1" Style="{StaticResource Theme.Table}" ItemsSource="{Binding Shown}" VerticalScrollBarVisibility="Auto"
@@ -198,8 +198,8 @@
 
                 <TextBlock Grid.Row="2" Text="{Binding ListMessage}" Style="{StaticResource Theme.Hint}" FontSize="15" Margin="14,14"
                            Visibility="{Binding ListMessage, Converter={StaticResource Set}}" />
-                <TextBlock Grid.Row="3" Text="Se muestran los 50 más recientes. Los anteriores se encuentran por número de recibo."
-                           Style="{StaticResource Theme.Hint}" Margin="14,10,14,14" />
+                <TextBlock Grid.Row="3" Text="{Binding FooterText}" Style="{StaticResource Theme.Hint}" Margin="14,10,14,14" TextWrapping="Wrap"
+                           Visibility="{Binding FooterText, Converter={StaticResource Set}}" />
             </Grid>
         </Border>
 
