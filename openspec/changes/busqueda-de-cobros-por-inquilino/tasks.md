@@ -31,12 +31,20 @@ and checks were observed; deviations are written beside the task.
 
 ## Phase 2: S2, the screen and Personas (no Docker)
 
-- [ ] 2.1 **[Second inspection, read-only]** S1 merged; `RecentCollectionsViewModel.cs`, `ReciboSearch.cs`,
+- [x] 2.1 **[Second inspection, read-only]** S1 merged (#181, `dcdfa38`); `RecentCollectionsViewModel.cs`, `ReciboSearch.cs`,
   `RecentCollectionsView.xaml:64,85,119,201`, `PartiesViewModel.cs:370,524` as the design read them.
-- [ ] 2.2 **[RED]** Spec tests 1, 5, 6, 8, 9 and 10 in `RecentCollectionsViewModelTests.cs` and `PartiesViewModelTests.cs`.
-- [ ] 2.3 **[GREEN]** Design 4.1, 4.2, 4.4 and the texts of §5.
-- [ ] 2.4 **[Guard]** `ApplyFilter` not clearing `SearchedName`: the "typing again" test fails; restore byte-identical.
-- [ ] 2.5 **[View]** Design 4.3; build 0 warnings; Domain and Presentation suites.
-- [ ] 2.6 **[Handover]** Tomás checks on PRUEBA: Enter with "pru" finds "Prueba, Maria"'s payments; one letter asks for two;
+- [x] 2.2 **[RED]** Spec tests 1, 5, 6, 8, 9 and 10 in `RecentCollectionsViewModelTests.cs` and `PartiesViewModelTests.cs`.
+  11 compile errors (`SearchedName`, `ListTitle`, `FooterText`); the two Personas texts and the "nothing among the 50" text
+  failed on their wording. `EnterOnAName_LeavesTheFilterAsTheAnswer` was replaced on purpose: Enter on a name now searches
+  the history (spec Requirement 1). Added a test for design §10 (a name search closes the pair on screen).
+- [x] 2.3 **[GREEN]** Design 4.1, 4.2, 4.4 and the texts of §5. Presentation 895 passed.
+- [x] 2.4 **[Guard]** `ApplyFilter` not clearing `SearchedName`: the "typing again" test fails; restore byte-identical. Done: 1
+  failed; restored.
+- [x] 2.5 **[View]** Design 4.3; build 0 warnings; Domain and Presentation suites. Domain 867, Presentation 895, 0 skipped.
+- [x] 2.6 **[Handover]** Tomás checks on PRUEBA: Enter with "pru" finds "Prueba, Maria"'s payments; one letter asks for two;
   typing again brings the recent list back; the Personas confirmation shows the new clause (cancel it). Commit and PR texts.
+  Done 2026-11-30 with captures: "pru" filtered, then Enter titled the list "Cobros de "pru"" with the four payments and three
+  annulled flagged; "m" asked for two letters; "zzz" said "No hay ningún cobro de "zzz"." with no list; the Personas
+  confirmation for "Gomez, Raúl" ended with the new clause. "Typing again" not captured (on PRUEBA its results equal the
+  filter, so only the title changes); covered by tests 9 and the guard.
 - [ ] 2.7 Archive the change: merge its spec into `openspec/specs/cash-desk/spec.md` Requirement 13.

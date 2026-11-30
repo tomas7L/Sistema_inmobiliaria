@@ -248,7 +248,9 @@ public class PartiesViewModelTests
         Assert.Empty(port.Corrected);
         var change = Assert.Single(viewModel.Pending!.Changes);
         Assert.Equal(("Nombre", "Juan", "Juan Carlos"), (change.Field, change.Old, change.New));
-        Assert.Contains("Juan Pérez", viewModel.Pending.Text);
+        Assert.Equal(
+            "¿Corregir los datos de Juan Pérez? Los recibos ya emitidos conservan lo que imprimieron, y en Cobros recientes se buscan por ese nombre.",
+            viewModel.Pending.Text);
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
@@ -602,7 +604,7 @@ public class PartiesViewModelTests
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            ("Corrección guardada", "Se actualizaron los datos de identidad. Los recibos ya emitidos conservan lo que imprimieron."),
+            ("Corrección guardada", "Se actualizaron los datos de identidad. Los recibos ya emitidos conservan lo que imprimieron, y en Cobros recientes se buscan por ese nombre."),
             (viewModel.Saved!.Title, viewModel.Saved.Text));
 
         viewModel.EditCommand.Execute(Row(viewModel, JuanId));

@@ -92,6 +92,30 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
     [ObservableProperty]
     private string? _findMessage;
 
+    /// <summary>
+    /// What the shown tenant search was for (busqueda-de-cobros-por-inquilino design 4.1); null while the list shows the recent
+    /// collections. Any edit of the search clears it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListTitle), nameof(FooterText))]
+    private string? _searchedName;
+
+    /// <summary>Whether the shown tenant search matched more payments than the list holds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FooterText))]
+    private bool _hasMore;
+
+    /// <summary>"Cobros", or the heading of a tenant search's results.</summary>
+    public string ListTitle => SearchedName is { } name ? ReciboSearch.ResultsFor(name) : "Cobros";
+
+    /// <summary>The recent list's footer; for results, the "only the newest 50" note when more matched, or nothing.</summary>
+    public string? FooterText => SearchedName switch
+    {
+        null => ReciboSearch.RecentFooter,
+        { } name when HasMore => ReciboSearch.OnlyNewestFor(name),
+        _ => null,
+    };
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsViewing))]
     private ReciboViewModel? _recibo;
@@ -114,6 +138,8 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         var typed = NumberText.Trim();
         Shown.Clear();
         ListMessage = null;
+        SearchedName = null;
+        HasMore = false;
 
         if (typed.Length == 0)
         {
@@ -177,13 +203,16 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         FindMessage = null;
         if (!ReciboSearch.TryParse(NumberText, out var number))
         {
-            // A name was answered by the filter as it was typed; only an empty search asks for a number (seen live, 2026-11-30).
+            // An empty search asks for a number (seen live, 2026-11-30); a name searches every payment
+            // (busqueda-de-cobros-por-inquilino spec Requirement 1).
             if (string.IsNullOrWhiteSpace(NumberText))
             {
                 Recibo = null;
                 FindMessage = ReciboSearch.TypeANumber;
+                return;
             }
 
+            await SearchByTenantAsync(NumberText.Trim());
             return;
         }
 
@@ -201,6 +230,32 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         {
             ListMessage = null;
         }
+    }
+
+    private async Task SearchByTenantAsync(string name)
+    {
+        if (TextFold.Fold(name).Length < ReciboSearch.MinimumNameLength)
+        {
+            FindMessage = ReciboSearch.TypeTwoLetters;
+            return;
+        }
+
+        var outcome = await Runner.RunAsync(() => _reader.SearchByTenantAsync(name, Limit));
+        if (!outcome.Completed)
+        {
+            return;
+        }
+
+        Recibo = null;
+        Shown.Clear();
+        foreach (var collection in outcome.Value!.Collections)
+        {
+            Shown.Add(new RecentEntry(collection));
+        }
+
+        SearchedName = name;
+        HasMore = outcome.Value.HasMore;
+        ListMessage = Shown.Count == 0 ? ReciboSearch.NoPaymentFor(name) : null;
     }
 
     private async Task OpenAsync(RecentEntry? entry)

@@ -367,7 +367,7 @@ public sealed partial class PartiesViewModel : ObservableObject
         }
 
         Pending = new PendingPartyCorrection(
-            $"¿Corregir los datos de {editing.FullName}? Los recibos ya emitidos conservan lo que imprimieron.", changes);
+            $"¿Corregir los datos de {editing.FullName}? {PartiesTexts.RecibosKeepTheirName}", changes);
     }
 
     private async Task ConfirmAsync()
@@ -521,7 +521,11 @@ public static class PartiesTexts
 
     public const string CreatedTitle = "Persona guardada";
     public const string CorrectedTitle = "Corrección guardada";
-    public const string Corrected = "Se actualizaron los datos de identidad. Los recibos ya emitidos conservan lo que imprimieron.";
+    /// <summary>What a correction of name, DNI or CUIL means for issued recibos (busqueda-de-cobros-por-inquilino Requirement 5).</summary>
+    public const string RecibosKeepTheirName =
+        "Los recibos ya emitidos conservan lo que imprimieron, y en Cobros recientes se buscan por ese nombre.";
+
+    public const string Corrected = "Se actualizaron los datos de identidad. " + RecibosKeepTheirName;
     public const string ContactSavedTitle = "Cambios guardados";
     public const string ContactSaved = "Se actualizaron los datos de contacto.";
 
