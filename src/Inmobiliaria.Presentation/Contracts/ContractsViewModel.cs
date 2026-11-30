@@ -130,16 +130,20 @@ public sealed partial class ContractsViewModel : ObservableObject
         Show();
     }
 
-    private async Task OpenAsync(ContractRow? row)
+    private Task OpenAsync(ContractRow? row) => row is null ? Task.CompletedTask : OpenContractAsync(row.Id);
+
+    /// <summary>Opens a contract's detail, as choosing its row does; the desk's "Ir a Contratos" opens one by its id (12.3d).</summary>
+    public async Task OpenContractAsync(Guid contractId)
     {
-        if (_buildDetail is null || row is null)
+        if (_buildDetail is null)
         {
             return;
         }
 
         ForgetSaved();
+        OpenForm = null;
 
-        var detail = _buildDetail(row.Id);
+        var detail = _buildDetail(contractId);
         OpenDetail = detail;
         await detail.LoadCommand.ExecuteAsync(null);
     }

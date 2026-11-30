@@ -137,6 +137,20 @@ public class ContractsViewModelTests
         Assert.Equal(Vigente.Id, viewModel.OpenDetail!.Detail!.Id);
     }
 
+    /// <summary>Task 12.3d: "Ir a Contratos" at the desk opens the detail of that contract, as choosing its row would.</summary>
+    [Fact]
+    public async Task OpeningByItsId_ShowsTheDetailOfThatContract()
+    {
+        var port = new FakeContractRegistry { Detail = DetailOf(Vigente) };
+        port.Contracts.Add(Vigente);
+        var viewModel = new ContractsViewModel(port, id => new ContractDetailViewModel(port, new FakeAdjustmentDesk(), id, new FakeClock(new DateOnly(2026, 11, 19))));
+
+        await viewModel.OpenContractAsync(Vigente.Id);
+
+        Assert.True(viewModel.IsDetailOpen);
+        Assert.Equal(Vigente.Id, viewModel.OpenDetail!.Detail!.Id);
+    }
+
     /// <summary>"Volver a contratos" closes the detail and reads the list again, so a change made there shows.</summary>
     [Fact]
     public async Task GoingBack_ClosesTheDetail_AndReadsTheListAgain()

@@ -24,7 +24,9 @@ public sealed partial class ReciboViewModel : ObservableObject
 
         Payment = payment;
         _printing = printing;
-        Copies = [new ReciboCopyView(payment.Locatario), new ReciboCopyView(payment.Propietario)];
+        // The agency's name under the number, as the canvas draws it, from the configuration the printed sheet uses (12.3d).
+        var agencyName = printing?.Agency.Details?.Name;
+        Copies = [new ReciboCopyView(payment.Locatario, agencyName), new ReciboCopyView(payment.Propietario, agencyName)];
 
         // The reader hands every time over already in the agency's zone (ReciboReader.InAgencyZone).
         if (payment.Annulment is { } annulment)
@@ -121,10 +123,12 @@ public sealed partial class ReciboViewModel : ObservableObject
 /// <summary>One recibo as the operator reads it.</summary>
 public sealed class ReciboCopyView
 {
-    public ReciboCopyView(IssuedRecibo issued)
+    /// <param name="agencyName">The agency's name from configuration, shown under the number; null when it is not configured.</param>
+    public ReciboCopyView(IssuedRecibo issued, string? agencyName = null)
     {
         ArgumentNullException.ThrowIfNull(issued);
 
+        AgencyName = agencyName;
         var recibo = issued.Recibo;
         ReciboId = issued.ReciboId;
         Copy = recibo.Copy;
@@ -145,6 +149,9 @@ public sealed class ReciboCopyView
     public ReciboCopy Copy { get; }
 
     public string NumberText { get; }
+
+    /// <summary>The agency's name, under the number; null when it is not configured.</summary>
+    public string? AgencyName { get; }
 
     public string CopyName { get; }
 
