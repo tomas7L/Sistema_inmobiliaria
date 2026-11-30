@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-11-20 (cierre), con #167 a #174 mergeados_
+_Última actualización: 2026-11-30 (cierre), con #175 a #178 mergeados_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,27 +8,26 @@ _Última actualización: 2026-11-20 (cierre), con #167 a #174 mergeados_
 
 ## En qué estamos
 
-**Pantallas redibujadas al lienzo de Mateo (Phase 12 de `gestion-de-alquileres` y las de los otros changes).** La última fue
-**Mora** (#174): `openspec/changes/mora/tasks.md`, Phase 2, todo marcado. Las acciones del detalle de contrato y Ajustes:
-`openspec/changes/gestion-de-alquileres/tasks.md`, 12.3d. Cómo sumar una acción al detalle: Engram `pattern/contract-action-screen`.
+**Pantallas redibujadas al lienzo de Mateo.** Esta sesión: Avisos (#175, junto con la lógica de Caja por error), Caja en cuatro
+pasos (#175, #176), Cobros recientes (#177) y Anular un cobro con búsqueda por inquilino (#178). Detalle de cada una:
+`openspec/changes/gestion-de-alquileres/tasks.md`, 12.3d (entradas del 2026-11-30) y `openspec/changes/notificaciones/tasks.md` 4.2.
 
 ## Próximos pasos
 
-1. **Avisos**, la última pantalla que pasó Mateo: `openspec/changes/notificaciones/tasks.md` 4.2, lienzo `project/Avisos.dc.html`.
-   Ya existe `src/Inmobiliaria.Desktop/Views/NoticesView.xaml` sin tema; se redibuja. **Ojo con el tamaño:** en `caja.css` las
-   reglas de `.avgrid`/`.avr` del final pisan a las primeras; a 1536 x 785 va en columna (barra de arriba con Actualizar y Enviar,
-   "Para enviar" a todo el ancho, tres tarjetas chicas en fila abajo), no en dos columnas. Lecciones 16 y 17 de
-   `memory/wpf-screen-lessons.md`.
-2. Después, las viejas sin tema: Caja (abrirla desde Mora la muestra sin tema), Cobros recientes, Anular, Puesta en marcha,
-   Usuarios. Cada pantalla redibujada suma su `NavigationTarget` al disparador del nombre de usuario en
-   `src/Inmobiliaria.Desktop/MainWindow.xaml`, y lleva `<Grid Margin="32,20,32,16">` como raíz.
-3. **Proceso por pantalla:** leer el `.dc.html` del lienzo y la ÚLTIMA regla de `caja.css` para cada clase, decirle a Tomás qué
-   cambia y qué queda, él aprueba, tests primero, build, él la prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de
-   commit y PR.
-4. **Antes de mostrar cada pantalla**, revisar `memory/wpf-screen-lessons.md` (17 lecciones).
-5. **Dos detalles vistos y no tocados** (anotados en `tasks.md`, 12.3d): la tarjeta de cláusula de un contrato cancelado dice
-   que la cláusula se puede cambiar, y la columna "Fin" de un cancelado muestra el día de la cancelación, anterior a su inicio.
-6. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 que siguen abiertas.
+1. **Avisos, prueba pendiente (desde el 01/12):** "Prueba, Maria" vuelve a tener aviso. Tomás prueba Quitar (el contador baja),
+   Actualizar y Enviar (manda un mail real a la dirección cargada para Maria). Después se marca `notificaciones/tasks.md` 4.2.
+2. **Las dos pantallas sin tema que quedan:** Puesta en marcha (`project/PuestaEnMarcha.dc.html`, `PuestaEnMarchaBloqueada.dc.html`)
+   y Usuarios (`project/Usuarios.dc.html`; quizás `CambiarClave.dc.html`). Cada una suma su `NavigationTarget` al disparador del
+   nombre de usuario en `src/Inmobiliaria.Desktop/MainWindow.xaml`, su estilo `BasedOn="{StaticResource Theme.Page}"` ahí mismo, y
+   `<Grid Margin="32,20,32,16">` como raíz.
+3. **Buscar cobros por inquilino en todo el historial** (hoy solo entre los 50 recientes): cambio propio, spec primero (Tomás lo lee,
+   con su `lectura-spec-*.md`). Investigación y diseño recomendado: Engram `research/recibo-search-by-tenant`.
+4. **Proceso por pantalla:** leer el `.dc.html` y la ÚLTIMA regla de `caja.css` por clase, decirle a Tomás qué cambia y qué queda,
+   él aprueba, tests primero, build, él la prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de commit y PR. Antes de
+   mostrarla, `memory/wpf-screen-lessons.md` (19 lecciones). Ojo: no poner `Style="…"` y `<X.Style>` en el mismo elemento (MC3024).
+5. **No construido, anotado en `tasks.md`:** "Ir a Contratos" y "Buscar en Cobros recientes" en la Caja, y el nombre de la
+   inmobiliaria en la hoja del recibo. También siguen los dos detalles de contratos cancelados (12.3d).
+6. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 abiertas.
 7. **Panorama de lo que falta:** Engram `plan/remaining-work-panorama`. `carga-inicial` espera el Excel de la reunión.
 
 ## Pendientes / bloqueos
@@ -74,7 +73,8 @@ _Última actualización: 2026-11-20 (cierre), con #167 a #174 mergeados_
   **Si git o un build `--no-incremental` toca el `appsettings.json`, el compilado queda en producción.** Antes de **cada**
   apertura: `grep -oE "chygrzoqmcqpncogeiuz|bwiqgfhokolndygqkchp"` sobre el compilado; si sale `bwiqgfhokolndygqkchp`, no abrir.
 - **Base de prueba:** usuario Admin `tomas`, los Empleados `muñoz` y `muñoz20` (desactivados), y los datos ficticios cargados por
-  Tomás desde el 2026-11-17. Lo que cambió el 2026-11-20: "Prueba, Maria" tiene honorarios de 7 %; "Sosa, Ana" sobre San Martín 345
+  Tomás desde el 2026-11-17. El 2026-11-30, sobre "Prueba, Maria": cobro 24304/24305 (07/2026) anulado, y cobro 24306/24307
+  (07/2026) **vigente**, así que 07/2026 figura pago. Lo que cambió el 2026-11-20: "Prueba, Maria" tiene honorarios de 7 %; "Sosa, Ana" sobre San Martín 345
   está **cancelado**; "Vera, Marta" sobre Belgrano 613 (desde 01/05/2026, ICL cada 6 meses) tiene un ajuste confirmado y una
   corrección de ese ajuste, los dos a $ 579.053 desde 12/2026. Su recargo de PRUEBA es 2 % diario, por eso las deudas se ven
   altas.
@@ -91,8 +91,8 @@ _Última actualización: 2026-11-20 (cierre), con #167 a #174 mergeados_
 
 | | |
 |---|---|
-| **Docker** | **Sí** si la pantalla toca Infrastructure, y para la suite completa (Testcontainers `postgres:17.6`) |
-| **Supabase** | **PRUEBA** solo al final de cada pantalla, cuando Tomás la prueba con capturas. Antes de abrir la app, `grep` del `appsettings.json` compilado. La lógica sin vista no la necesita |
+| **Docker** | No para Puesta en marcha ni Usuarios si solo tocan Presentation y Desktop. **Sí** para la búsqueda por inquilino en todo el historial (Infrastructure) y para la suite completa (Testcontainers `postgres:17.6`) |
+| **Supabase** | **PRUEBA** despausada para la prueba de Avisos y al final de cada pantalla, cuando Tomás la prueba con capturas. Producción no se toca. Antes de abrir la app, `grep` del `appsettings.json` compilado. La lógica sin vista no la necesita |
 | **Límite diario** | Tomás pasa el porcentaje al arrancar |
 
 ## Para retomar
@@ -111,9 +111,9 @@ dotnet test Inmobiliaria.Core.slnf --configuration Release
 dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructure -s src/Inmobiliaria.Infrastructure
 ```
 
-Esperado en `develop` (#174): **2653 pasados (Domain 867, Presentation 828, Infrastructure 958), 0 fallas, 0 omitidos**, build
+Esperado en `develop` (#178): **2700 pasados (Domain 867, Presentation 875, Infrastructure 958), 0 fallas, 0 omitidos**, build
 sin advertencias y el modelo en sintonía con `20261113165451_RevokeSupabaseApiRoles`. Infrastructure se corrió completa con Docker
-el 2026-11-20 sobre #172 (tardó 9 m 38 s, el doble de lo habitual); #173 y #174 no la tocan. Si el build de Desktop falla con MSB3027,
+el 2026-11-20 sobre #172 (tardó 9 m 38 s); #173 a #178 no la tocan. Si el build de Desktop falla con MSB3027,
 la aplicación está abierta y tiene tomadas sus DLL: cerrarla. La app la abre siempre el asistente (Tomás, 2026-11-13).
 
 **Aplicar una migración** (Tomás, en una ventana de PowerShell aparte, nunca con `!`): variable `INMOBILIARIA_DB` con

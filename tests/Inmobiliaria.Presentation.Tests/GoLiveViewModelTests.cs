@@ -43,12 +43,12 @@ public class GoLiveViewModelTests
 
         Assert.Equal(
             [
-                ("Sin fecha de corte", "Modificable", true),
-                ("05/10/2026", "Modificable", true),
-                ("05/10/2026", "Bloqueada: la cuenta ya tiene movimientos", false),
-                ("Sin fecha de corte", "No se puede cargar: el contrato no tiene cuenta", false),
+                ("Sin fecha de corte", "Modificable", true, CutoverState.Changeable),
+                ("05/10/2026", "Modificable", true, CutoverState.Changeable),
+                ("05/10/2026", "Bloqueada: la cuenta ya tiene movimientos", false, CutoverState.Locked),
+                ("Sin fecha de corte", "No se puede cargar: el contrato no tiene cuenta", false, CutoverState.NoAccount),
             ],
-            rows.Select(r => (r.CutoverText, r.StateText, r.CanChange)).ToList());
+            rows.Select(r => (r.CutoverText, r.StateText, r.CanChange, r.State)).ToList());
         Assert.All(rows, r => Assert.Equal("Perez, Maria", r.Tenants));
     }
 
@@ -86,8 +86,29 @@ public class GoLiveViewModelTests
         await viewModel.SetStartingNumberCommand.ExecuteAsync(null);
 
         Assert.Empty(setup.StartingNumberCalls);
-        Assert.Equal(SetupRefusal.StartingNumberOutOfRange.OperatorText(), viewModel.RefusalMessage);
+        Assert.Equal(SetupRefusal.StartingNumberOutOfRange.OperatorText(), viewModel.StartingNumberError);
+        Assert.Null(viewModel.RefusalMessage);
         Assert.Equal(typed, viewModel.NewStartingNumber);
+    }
+
+    /// <summary>
+    /// Canvas "PuestaEnMarcha" (Tomás, 2026-11-30): the number's own error sits under its field, said only after Guardar
+    /// (spec Decision 32), and goes when the next operation starts.
+    /// </summary>
+    [Fact]
+    public async Task TheStartingNumberError_GoesWithTheNextSave()
+    {
+        var setup = new FakeGoLiveSetup { OnSetStartingNumber = _ => SetupResult.Success };
+        var viewModel = await LoadedAsync(setup);
+        viewModel.NewStartingNumber = "0";
+        await viewModel.SetStartingNumberCommand.ExecuteAsync(null);
+        viewModel.NewStartingNumber = "31100";
+
+        Assert.NotNull(viewModel.StartingNumberError);
+        await viewModel.SetStartingNumberCommand.ExecuteAsync(null);
+
+        Assert.Null(viewModel.StartingNumberError);
+        Assert.Equal([31100], setup.StartingNumberCalls);
     }
 
     [Fact]
@@ -171,6 +192,7 @@ public class GoLiveViewModelTests
         await viewModel.SetCutoverDateCommand.ExecuteAsync(row);
 
         Assert.Equal(SetupRefusal.CutoverLocked.OperatorText(), viewModel.RefusalMessage);
+        Assert.Equal("(contrato de Perez, Maria)", viewModel.RefusalContractText);
         Assert.Null(viewModel.Runner.ErrorMessage);
         Assert.False(viewModel.Contracts.Single().CanChange);
     }
@@ -191,8 +213,52 @@ public class GoLiveViewModelTests
         await viewModel.SetStartingNumberCommand.ExecuteAsync(null);
 
         Assert.Equal(SetupRefusal.StartingNumberLocked.OperatorText(), viewModel.RefusalMessage);
+        Assert.Null(viewModel.RefusalContractText);
         Assert.Null(viewModel.Runner.ErrorMessage);
         Assert.False(viewModel.CanChangeStartingNumber);
+    }
+
+    /// <summary>
+    /// Canvas "PuestaEnMarcha": the new date is typed as the other date fields are (<see cref="DateEntry"/>, a day), and Guardar
+    /// waits for a real day.
+    /// </summary>
+    [Theory]
+    [InlineData("5/10/26", true)]
+    [InlineData("05102026", true)]
+    [InlineData("31/02/2026", false)]
+    [InlineData("10/2026", false)]
+    [InlineData("", false)]
+    public async Task TheNewDate_IsTyped_AndGuardarWaitsForARealDay(string typed, bool offered)
+    {
+        var setup = new FakeGoLiveSetup { Contracts = [Listing(null, CutoverState.Changeable)] };
+        var viewModel = await LoadedAsync(setup);
+        var row = viewModel.Contracts.Single();
+
+        row.NewCutoverDateText = typed;
+
+        Assert.Equal(offered ? new DateTime(2026, 10, 5) : null, row.NewCutoverDate);
+        Assert.Equal(offered, viewModel.SetCutoverDateCommand.CanExecute(row));
+    }
+
+    /// <summary>A refusal for a contract names it; the next operation clears it with the refusal.</summary>
+    [Fact]
+    public async Task ACutoverRefusal_NamesTheContract_UntilTheNextOperation()
+    {
+        var setup = new FakeGoLiveSetup
+        {
+            Contracts = [Listing(null, CutoverState.Changeable, "Vera, Marta")],
+            OnSetCutover = (_, _) => SetupResult.Refused(SetupRefusal.CutoverAfterToday),
+        };
+        var viewModel = await LoadedAsync(setup);
+        var row = viewModel.Contracts.Single();
+        row.NewCutoverDateText = "05/10/2026";
+
+        await viewModel.SetCutoverDateCommand.ExecuteAsync(row);
+        Assert.Equal("(contrato de Vera, Marta)", viewModel.RefusalContractText);
+
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        Assert.Null(viewModel.RefusalContractText);
+        Assert.Null(viewModel.RefusalMessage);
     }
 
     /// <summary>An exception is the generic error path, never a refusal (spec Requirement 4).</summary>

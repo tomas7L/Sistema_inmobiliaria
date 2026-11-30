@@ -3,65 +3,252 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:golive="clr-namespace:Inmobiliaria.Domain.GoLive;assembly=Inmobiliaria.Domain"
+             xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
-    <DockPanel Margin="12">
-        <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Actualizar" Padding="12,4" Command="{Binding LoadCommand}" />
-                <TextBlock Text="Puesta en marcha" FontSize="18" FontWeight="SemiBold" />
-            </DockPanel>
+             d:DesignHeight="785" d:DesignWidth="1268">
+    <!--
+        Puesta en marcha as the designer drew it (canvas "PuestaEnMarcha" and "PuestaEnMarchaBloqueada", 1536 x 785): two columns,
+        the recibo starting number on the left (with any refusal above it) and each contract's cutover date on the right, where
+        only the table scrolls, inside its card. Bound to GoLiveViewModel; no logic lives here.
+    -->
+    <UserControl.Resources>
+        <views:SetToVisibleConverter x:Key="Set" />
+        <BooleanToVisibilityConverter x:Key="Shown" />
 
-            <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" Foreground="#FF8A4B00" Margin="0,8,0,0" />
-            <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" Foreground="#FFB00020" Margin="0,4,0,0" />
+        <Style x:Key="AlertBase" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="20,14" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="AlertBad" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.BadBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Bad}" />
+        </Style>
+        <Style x:Key="AlertInfo" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+        </Style>
+        <Style x:Key="AlertTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
 
-            <GroupBox Header="Número inicial de recibo" Margin="0,12,0,0" Padding="8">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Actual: " />
-                        <TextBlock Text="{Binding StartingNumberText}" FontWeight="SemiBold" />
-                        <TextBlock Text=" - " />
-                        <TextBlock Text="{Binding StartingNumberStateText}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBox Width="140"
-                                 Text="{Binding NewStartingNumber, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding CanChangeStartingNumber}" />
-                        <Button Content="Guardar número" Margin="8,0,0,0" Padding="12,2"
-                                Command="{Binding SetStartingNumberCommand}" />
-                    </StackPanel>
-                </StackPanel>
-            </GroupBox>
+        <!-- The canvas's "wrapth": a long header breaks into two lines, at the bottom, instead of being cut. -->
+        <Style x:Key="WrapHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource Theme.TableHeader}">
+            <Setter Property="Padding" Value="8,12" />
+            <Setter Property="VerticalContentAlignment" Value="Bottom" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="15" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-            <TextBlock Text="Fecha de corte por contrato" FontWeight="SemiBold" Margin="0,12,0,4" />
+        <!-- The canvas's ".pmgrid .tbl.compact": 8 at each side of a cell, so six columns fit the right column. -->
+        <Style x:Key="CompactCell" TargetType="DataGridCell" BasedOn="{StaticResource Theme.TableCell}">
+            <Setter Property="Padding" Value="8,10" />
+        </Style>
+
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- The page's margins, as every screen drawn to the 1536 x 785 canvas. -->
+    <Grid Margin="32,20,32,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Puesta en marcha" Style="{StaticResource Theme.Title}" />
+            <TextBlock Text="Datos que se cargan una sola vez, antes del primer cobro." Style="{StaticResource Theme.Subtitle}" />
         </StackPanel>
 
-        <DataGrid ItemsSource="{Binding Contracts}"
-                  AutoGenerateColumns="False"
-                  CanUserAddRows="False"
-                  CanUserDeleteRows="False"
-                  HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Locatario" Binding="{Binding Tenants}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Unidades" Binding="{Binding Units}" IsReadOnly="True" Width="*" />
-                <DataGridTextColumn Header="Inicio" Binding="{Binding StartDateText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Fecha de corte" Binding="{Binding CutoverText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Estado" Binding="{Binding StateText}" IsReadOnly="True" />
-                <DataGridTemplateColumn Header="Nueva fecha">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <DatePicker Width="130"
-                                            SelectedDate="{Binding NewCutoverDate, UpdateSourceTrigger=PropertyChanged}"
-                                            IsEnabled="{Binding CanChange}" />
-                                <Button Content="Guardar" Margin="4,0,0,0" Padding="8,0"
-                                        Command="{Binding DataContext.SetCutoverDateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+        <!-- The canvas's last ".pmgrid": minmax(420px, .6fr) and 1.4fr, 16 apart. -->
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.6*" MinWidth="420" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.4*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel VerticalAlignment="Top">
+
+                    <!-- A refusal (canvas "PuestaEnMarchaBloqueada"): its title, the contract it was about, and why. -->
+                    <Border Style="{StaticResource AlertBad}" Margin="0,0,0,16" Visibility="{Binding RefusalMessage, Converter={StaticResource Set}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource AlertTitle}">
+                                <Run Text="No se pudo guardar" /><Run Text="{Binding RefusalContractText, Mode=OneWay, StringFormat=' {0}'}" FontWeight="Normal" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource AlertBad}" Margin="0,0,0,16" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                        <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </Border>
+
+                    <Border Style="{StaticResource Theme.Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Theme.Chip}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Solo Administradores" />
+                                </Border>
+                                <TextBlock Text="Número inicial de recibo" Style="{StaticResource Theme.CardTitle}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <!-- The number now, and whether it can still change. -->
+                            <WrapPanel Margin="0,14,0,0">
+                                <TextBlock Text="Actual:" Foreground="{DynamicResource Theme.Muted}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <TextBlock Text="{Binding StartingNumberText}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <Border VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource Theme.Chip}">
+                                            <Setter Property="Margin" Value="0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CanChangeStartingNumber}" Value="False">
+                                                    <Setter Property="Tag" Value="warn" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding StartingNumberStateText}" TextWrapping="Wrap" />
+                                </Border>
+                            </WrapPanel>
+
+                            <TextBlock Text="Nuevo número inicial" Style="{StaticResource Theme.Label}" Margin="0,14,0,6" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Guardar número" Style="{StaticResource Theme.PrimaryButton}" Height="40"
+                                        Margin="14,0,0,0" Command="{Binding SetStartingNumberCommand}" />
+                                <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo 24280"
+                                         Text="{Binding NewStartingNumber, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding CanChangeStartingNumber}"
+                                         views:FieldError.Text="{Binding StartingNumberError}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding SetStartingNumberCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </DockPanel>
+                            <TextBlock Text="{Binding StartingNumberError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                       Visibility="{Binding StartingNumberError, Converter={StaticResource Set}}" />
+
+                            <Border Style="{StaticResource AlertInfo}" Margin="0,14,0,0">
+                                <TextBlock TextWrapping="Wrap"
+                                           Text="Es el número del primer recibo que va a emitir el sistema. Después de emitido el primer recibo, ya no se puede cambiar. Tiene que ser un número entero mayor que cero." />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Each contract's cutover date: the card shrinks to its rows, and only the table scrolls when they do not fit. -->
+            <Border Grid.Column="2" Style="{StaticResource Theme.Card}" Padding="8,8,8,4" VerticalAlignment="Top">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="14,14,14,8">
+                        <TextBlock Text="Fecha de corte por contrato" Style="{StaticResource Theme.CardTitle}" Margin="0" />
+                        <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="La fecha de corte marca desde cuándo se llevan las cuentas en el sistema. No puede ser posterior a hoy ni anterior al inicio del contrato." />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" Style="{StaticResource Theme.Table}" ItemsSource="{Binding Contracts}" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" ColumnHeaderStyle="{StaticResource WrapHeader}" CellStyle="{StaticResource CompactCell}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="LOCATARIO" Width="1.1*" MinWidth="95">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Tenants}" FontWeight="Bold" Style="{StaticResource CellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="UNIDADES" Width="1.2*" MinWidth="95">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Units}" Style="{StaticResource CellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="INICIO" Width="0.9*" MinWidth="92">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StartDateText}" Style="{StaticResource CellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="FECHA DE CORTE" Width="0.9*" MinWidth="92">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding CutoverText}" Style="{StaticResource CellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="ESTADO" Width="1.1*" MinWidth="125">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Chip" Style="{StaticResource Theme.Chip}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StateText}" TextAlignment="Center" TextWrapping="Wrap" />
+                                        </Border>
+                                        <!-- As the canvas: changeable neutral, locked amber, no account red. -->
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding State}" Value="{x:Static golive:CutoverState.Locked}">
+                                                <Setter TargetName="Chip" Property="Tag" Value="warn" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="{x:Static golive:CutoverState.NoAccount}">
+                                                <Setter TargetName="Chip" Property="Tag" Value="bad" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="NUEVA FECHA" Width="2.2*" MinWidth="220">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="—" Foreground="{DynamicResource Theme.Muted}" HorizontalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding CanChange}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" Visibility="{Binding CanChange, Converter={StaticResource Shown}}">
+                                                <TextBox Style="{StaticResource Theme.Input}" Width="108" Height="34" Padding="10,0" FontSize="14" Tag="dd/mm/aaaa"
+                                                         Text="{Binding NewCutoverDateText, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="{Binding Tenants, StringFormat='Nueva fecha de corte de {0}'}" />
+                                                <Button Content="Guardar" Style="{StaticResource Theme.SmallGhostButton}" Margin="6,0,0,0"
+                                                        Command="{Binding DataContext.SetCutoverDateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>
