@@ -3,112 +3,269 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="785" d:DesignWidth="1268">
+    <!--
+        Usuarios as the designer drew it (canvas "Usuarios", 1536 x 785): a bar with "Nuevo empleado" and Actualizar; the create
+        form, only while open; a refusal, the confirmation waiting, or the generated password; and the users, where only the table
+        scrolls, inside its card. Bound to UsersViewModel; no logic lives here.
+    -->
     <UserControl.Resources>
-        <!-- A band shown only while its binding holds a value: the confirmation and the generated password. -->
-        <Style x:Key="ShownWhenSet" TargetType="Border">
-            <Setter Property="Visibility" Value="Visible" />
-            <Setter Property="Padding" Value="10" />
-            <Setter Property="Margin" Value="0,10,0,0" />
+        <views:SetToVisibleConverter x:Key="Set" />
+        <BooleanToVisibilityConverter x:Key="Shown" />
+
+        <Style x:Key="AlertBase" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16,12" />
             <Setter Property="BorderThickness" Value="1" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
+        </Style>
+        <Style x:Key="AlertBad" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.BadBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Bad}" />
+        </Style>
+        <Style x:Key="AlertWarn" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.WarnBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Warn}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Warn}" />
+        </Style>
+        <Style x:Key="AlertInfo" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+        </Style>
+
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="12">
-        <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Actualizar" Padding="12,4" Command="{Binding LoadCommand}" />
-                <TextBlock Text="Usuarios" FontSize="18" FontWeight="SemiBold" />
-            </DockPanel>
+    <!-- The page's margins, as every screen drawn to the 1536 x 785 canvas. -->
+    <Grid Margin="32,20,32,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <GroupBox Header="Nuevo empleado" Margin="0,12,0,0" Padding="8">
-                <StackPanel Orientation="Horizontal">
-                    <StackPanel>
-                        <TextBlock Text="Nombre de usuario" />
-                        <TextBox Width="180" Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <StackPanel Margin="12,0,0,0">
-                        <TextBlock Text="Nombre y apellido" />
-                        <TextBox Width="240" Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <Button Content="Crear" Margin="12,0,0,0" Padding="16,2" VerticalAlignment="Bottom"
-                            Command="{Binding CreateCommand}" />
-                </StackPanel>
-            </GroupBox>
+        <StackPanel>
+            <TextBlock Text="Usuarios" Style="{StaticResource Theme.Title}" />
+            <TextBlock Text="Quiénes pueden entrar al sistema. Esta pantalla es solo para Administradores." Style="{StaticResource Theme.Subtitle}" />
+        </StackPanel>
 
-            <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" Foreground="#FF8A4B00" Margin="0,8,0,0" />
-            <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" Foreground="#FFB00020" Margin="0,4,0,0" />
-
-            <Border Style="{StaticResource ShownWhenSet}" Tag="{Binding Pending}"
-                    BorderBrush="#FF8A4B00" Background="#FFFFF4E5">
+        <StackPanel Grid.Row="1">
+            <!-- The bar: "Nuevo empleado", where the row actions are, and Actualizar. -->
+            <Border Style="{StaticResource Theme.Card}" Padding="16,12" CornerRadius="22" Margin="0,12,0,0">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Confirmar" Padding="12,2" Command="{Binding ConfirmCommand}" />
-                        <Button Content="Cancelar" Padding="12,2" Margin="8,0,0,0" Command="{Binding CancelCommand}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding Pending.Text}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button DockPanel.Dock="Left" Content="Nuevo empleado" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding OpenFormCommand}" />
+                    <Button DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Theme.GhostButton}" Command="{Binding LoadCommand}" />
+                    <TextBlock Text="Reiniciar, desactivar y reactivar están en cada fila." Style="{StaticResource Theme.Hint}" VerticalAlignment="Center" Margin="16,0,12,0" />
                 </DockPanel>
             </Border>
 
-            <Border Style="{StaticResource ShownWhenSet}" Tag="{Binding Revealed}"
-                    BorderBrush="#FF1B5E20" Background="#FFE8F5E9">
+            <!-- The create form, only while open. -->
+            <Border Style="{StaticResource Theme.Card}" Margin="0,12,0,0" Visibility="{Binding IsFormOpen, Converter={StaticResource Shown}}">
                 <StackPanel>
-                    <TextBlock TextWrapping="Wrap">
-                        <Run Text="Contraseña provisoria para" />
-                        <Run Text="{Binding Revealed.Username, Mode=OneWay}" FontWeight="SemiBold" />
-                        <Run Text=". Pásela al empleado: se muestra una sola vez y la tendrá que cambiar al entrar." />
-                    </TextBlock>
-                    <DockPanel Margin="0,8,0,0">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="Copiar" Padding="12,2" Command="{Binding CopyCommand}" />
-                            <Button Content="Listo, ya la pasé" Padding="12,2" Margin="8,0,0,0" Command="{Binding DismissCommand}" />
+                    <TextBlock Text="Nuevo empleado" Style="{StaticResource Theme.CardTitle}" />
+                    <Border Style="{StaticResource AlertBad}" Margin="0,0,0,12" Visibility="{Binding HasFormErrors, Converter={StaticResource Shown}}">
+                        <TextBlock TextWrapping="Wrap"><Run Text="No se pudo guardar:" FontWeight="Bold" /><Run Text=" revise los datos marcados." /></TextBlock>
+                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Nombre de usuario" Style="{StaticResource Theme.Label}" />
+                            <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: marcela.diaz"
+                                     Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}"
+                                     views:FieldError.Text="{Binding UsernameError}" />
+                            <TextBlock Text="{Binding UsernameError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                       Visibility="{Binding UsernameError, Converter={StaticResource Set}}" />
+                            <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Text="Entre 3 y 30 caracteres: letras sin tilde (se permite la ñ), números, punto o guion bajo. Empieza con una letra." />
                         </StackPanel>
-                        <TextBox Text="{Binding Revealed.Password, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                                 Background="Transparent" FontFamily="Consolas" FontSize="22" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding CopyMessage}" TextWrapping="Wrap" Foreground="#FFB00020" Margin="0,4,0,0" />
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Nombre y apellido" Style="{StaticResource Theme.Label}" />
+                            <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Marcela Díaz"
+                                     Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}"
+                                     views:FieldError.Text="{Binding DisplayNameError}" />
+                            <TextBlock Text="{Binding DisplayNameError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                       Visibility="{Binding DisplayNameError, Converter={StaticResource Set}}" />
+                            <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Text="Un nombre de usuario ya usado no se puede volver a asignar." />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button Content="Cancelar" Style="{StaticResource Theme.GhostButton}" Command="{Binding CloseFormCommand}" Margin="0,0,12,0" />
+                        <Button Content="Crear" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding CreateCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="Usuarios del sistema" FontWeight="SemiBold" Margin="0,12,0,4" />
+            <Border Style="{StaticResource AlertWarn}" Margin="0,12,0,0" Visibility="{Binding RefusalMessage, Converter={StaticResource Set}}">
+                <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+
+            <Border Style="{StaticResource AlertBad}" Margin="0,12,0,0" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+
+            <!-- The action waiting for confirmation. -->
+            <Border Style="{StaticResource AlertInfo}" Margin="0,12,0,0" Visibility="{Binding Pending, Converter={StaticResource Set}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <Button Content="Cancelar" Style="{StaticResource Theme.SmallGhostButton}" Command="{Binding CancelCommand}" Margin="0,0,10,0" />
+                        <Button Content="Confirmar" Style="{StaticResource Theme.PrimaryButton}" Height="32" Padding="14,0" FontSize="13"
+                                Command="{Binding ConfirmCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Pending.Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- The generated password, shown once, outlined in the accent colour. -->
+            <Border Style="{StaticResource Theme.Card}" BorderBrush="{DynamicResource Theme.Focus}" BorderThickness="2" Margin="0,12,0,0"
+                    Visibility="{Binding Revealed, Converter={StaticResource Set}}">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap">
+                        <Run Text="Contraseña provisoria para " /><Run Text="{Binding Revealed.Username, Mode=OneWay}" FontWeight="Bold" /><Run Text=". Pásela al empleado: se muestra una sola vez y la tendrá que cambiar al entrar." />
+                    </TextBlock>
+                    <DockPanel Margin="0,14,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Theme.GhostButton}" Command="{Binding CopyCommand}" Margin="0,0,10,0">
+                                <TextBlock>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Copiar" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCopied}" Value="True">
+                                                    <Setter Property="Text" Value="Copiada" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Button>
+                            <Button Content="Listo, ya la pasé" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding DismissCommand}" />
+                        </StackPanel>
+                        <Border HorizontalAlignment="Left" CornerRadius="14" Padding="20,8" BorderThickness="1"
+                                Background="{DynamicResource Theme.Background}" BorderBrush="{DynamicResource Theme.Line}">
+                            <!-- Read-only and selectable, so it can be copied by hand when the clipboard fails. -->
+                            <TextBox Text="{Binding Revealed.Password, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                     FontFamily="Consolas" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Theme.Ink}" />
+                        </Border>
+                    </DockPanel>
+                    <TextBlock Text="{Binding CopyMessage}" Style="{StaticResource Theme.ErrorText}" Margin="0,8,0,0"
+                               Visibility="{Binding CopyMessage, Converter={StaticResource Set}}" />
+                </StackPanel>
+            </Border>
         </StackPanel>
 
-        <DataGrid ItemsSource="{Binding Users}"
-                  AutoGenerateColumns="False"
-                  CanUserAddRows="False"
-                  CanUserDeleteRows="False"
-                  IsReadOnly="True"
-                  HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Nombre" Binding="{Binding DisplayName}" Width="*" />
-                <DataGridTextColumn Header="Usuario" Binding="{Binding Username}" />
-                <DataGridTextColumn Header="Rol" Binding="{Binding RoleText}" />
-                <DataGridTextColumn Header="Estado" Binding="{Binding StateText}" />
-                <DataGridTextColumn Header="Contraseña" Binding="{Binding PendingText}" />
-                <DataGridTemplateColumn Header="Acciones">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Reiniciar contraseña" Padding="8,0"
-                                        Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                                <Button Content="Desactivar" Padding="8,0" Margin="4,0,0,0"
-                                        Command="{Binding DataContext.DeactivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                                <Button Content="Reactivar" Padding="8,0" Margin="4,0,0,0"
-                                        Command="{Binding DataContext.ReactivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+        <!-- The users: the card shrinks to its rows, and only the table scrolls when they do not fit. -->
+        <Border Grid.Row="2" Style="{StaticResource Theme.Card}" Padding="8,8,8,4" Margin="0,12,0,0" VerticalAlignment="Top">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Usuarios del sistema" Style="{StaticResource Theme.CardTitle}" Margin="14,10,14,8" />
+
+                <DataGrid Grid.Row="1" Style="{StaticResource Theme.Table}" ItemsSource="{Binding Users}" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="NOMBRE" Width="1.4*" MinWidth="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="USUARIO" Width="1.1*" MinWidth="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Username}" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="ROL" Width="1*" MinWidth="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <!-- As the canvas: Administrador neutral, Empleado with no background ("chip-mute" has no rule). -->
+                                    <Border x:Name="Chip" Style="{StaticResource Theme.Chip}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Visibility="{Binding RoleText, Converter={StaticResource Set}}">
+                                        <TextBlock Text="{Binding RoleText}" />
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding RoleText}" Value="Empleado">
+                                            <Setter TargetName="Chip" Property="Background" Value="Transparent" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="ESTADO" Width="1*" MinWidth="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <!-- As the canvas: Activo green, Desactivado with no background. -->
+                                    <Border x:Name="Chip" Style="{StaticResource Theme.Chip}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StateText}" />
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding StateText}" Value="Activo">
+                                            <Setter TargetName="Chip" Property="Tag" Value="ok" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding StateText}" Value="Desactivado">
+                                            <Setter TargetName="Chip" Property="Background" Value="Transparent" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="CONTRASEÑA" Width="1.3*" MinWidth="190">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Theme.Chip}" Tag="warn" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Visibility="{Binding PendingText, Converter={StaticResource Set}}">
+                                        <TextBlock Text="{Binding PendingText}" TextAlignment="Center" TextWrapping="Wrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="ACCIONES" Width="2*" MinWidth="300">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <!-- Only the actions a row has are shown (spec Requirement 7): an Admin row has none. -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6">
+                                        <Button Content="Reiniciar contraseña" Style="{StaticResource Theme.SmallGhostButton}" Margin="4,0"
+                                                Visibility="{Binding CanReset, Converter={StaticResource Shown}}"
+                                                Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Desactivar" Style="{StaticResource Theme.SmallGhostButton}" Margin="4,0"
+                                                Visibility="{Binding CanDeactivate, Converter={StaticResource Shown}}"
+                                                Command="{Binding DataContext.DeactivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Reactivar" Style="{StaticResource Theme.SmallGhostButton}" Margin="4,0"
+                                                Visibility="{Binding CanReactivate, Converter={StaticResource Shown}}"
+                                                Command="{Binding DataContext.ReactivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Grid.Row="2" Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="14,10,14,14"
+                           Visibility="{Binding CountText, Converter={StaticResource Set}}">
+                    <Run Text="{Binding CountText, Mode=OneWay}" /><Run Text=". Solo los usuarios Empleado tienen acciones." />
+                </TextBlock>
+            </Grid>
+        </Border>
+    </Grid>
 </UserControl>

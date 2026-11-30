@@ -40,6 +40,8 @@ public sealed partial class UsersViewModel : ObservableObject
         CancelCommand = new RelayCommand(() => Pending = null);
         CopyCommand = new RelayCommand(Copy, () => Revealed is not null);
         DismissCommand = new RelayCommand(Dismiss);
+        OpenFormCommand = new RelayCommand(() => IsFormOpen = true, () => Revealed is null);
+        CloseFormCommand = new RelayCommand(CloseForm);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
@@ -65,6 +67,37 @@ public sealed partial class UsersViewModel : ObservableObject
 
     public IRelayCommand DismissCommand { get; }
 
+    /// <summary>"Nuevo empleado": opens the create form (canvas "Usuarios"), not while a password is shown.</summary>
+    public IRelayCommand OpenFormCommand { get; }
+
+    /// <summary>The form's Cancelar: closes it and drops its errors; what was typed stays for the next opening.</summary>
+    public IRelayCommand CloseFormCommand { get; }
+
+    /// <summary>Whether the create form is on screen. Closed at first and after a successful create.</summary>
+    [ObservableProperty]
+    private bool _isFormOpen;
+
+    /// <summary>A create refusal about the username, said under its field; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFormErrors))]
+    private string? _usernameError;
+
+    /// <summary>A create refusal about the display name, said under its field; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFormErrors))]
+    private string? _displayNameError;
+
+    /// <summary>Whether a field of the form is marked, for the form's "No se pudo guardar" summary.</summary>
+    public bool HasFormErrors => UsernameError is not null || DisplayNameError is not null;
+
+    /// <summary>"N usuarios" under the list, after a completed read; null before one.</summary>
+    [ObservableProperty]
+    private string? _countText;
+
+    /// <summary>True once the shown password was copied, so "Copiar" says "Copiada"; false again for the next password.</summary>
+    [ObservableProperty]
+    private bool _isCopied;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
     private string _newUsername = string.Empty;
@@ -83,7 +116,7 @@ public sealed partial class UsersViewModel : ObservableObject
     /// action can run, so a password already set in the database cannot be lost from the screen.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CopyCommand), nameof(CreateCommand), nameof(ResetCommand), nameof(DeactivateCommand), nameof(ReactivateCommand), nameof(ConfirmCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyCommand), nameof(OpenFormCommand), nameof(CreateCommand), nameof(ResetCommand), nameof(DeactivateCommand), nameof(ReactivateCommand), nameof(ConfirmCommand))]
     private ProvisionalCredential? _revealed;
 
     /// <summary>Said when the clipboard could not be written; the password stays on screen to be copied by hand.</summary>
@@ -113,6 +146,8 @@ public sealed partial class UsersViewModel : ObservableObject
         {
             Users.Add(new UserRow(listing));
         }
+
+        CountText = Users.Count == 1 ? "1 usuario" : $"{Users.Count} usuarios";
     }
 
     private bool CanAct() => !Runner.IsBusy && Revealed is null;
@@ -122,9 +157,15 @@ public sealed partial class UsersViewModel : ObservableObject
 
     private void Copy()
     {
-        CopyMessage = _clipboard.TrySetText(Revealed!.Password)
-            ? null
-            : "No se pudo copiar. Seleccione la contraseña y cópiela a mano.";
+        IsCopied = _clipboard.TrySetText(Revealed!.Password);
+        CopyMessage = IsCopied ? null : "No se pudo copiar. Seleccione la contraseña y cópiela a mano.";
+    }
+
+    private void CloseForm()
+    {
+        IsFormOpen = false;
+        UsernameError = null;
+        DisplayNameError = null;
     }
 
     private void Dismiss()
@@ -135,6 +176,7 @@ public sealed partial class UsersViewModel : ObservableObject
         }
 
         CopyMessage = null;
+        IsCopied = false;
         Revealed = null;
     }
 
@@ -147,6 +189,20 @@ public sealed partial class UsersViewModel : ObservableObject
         {
             NewUsername = string.Empty;
             NewDisplayName = string.Empty;
+            IsFormOpen = false;
+        }
+
+        // A refusal about one of the form's fields is said under that field (canvas "Usuarios"), not above the list.
+        switch (result?.Refusal)
+        {
+            case UserAdminRefusal.UsernameInvalid or UserAdminRefusal.UsernameTaken:
+                UsernameError = RefusalMessage;
+                RefusalMessage = null;
+                break;
+            case UserAdminRefusal.DisplayNameMissing:
+                DisplayNameError = RefusalMessage;
+                RefusalMessage = null;
+                break;
         }
     }
 
@@ -185,6 +241,8 @@ public sealed partial class UsersViewModel : ObservableObject
     private async Task<UserAdminResult?> RunAsync(Func<Task<UserAdminResult>> action)
     {
         RefusalMessage = null;
+        UsernameError = null;
+        DisplayNameError = null;
 
         var outcome = await Runner.RunAsync(action);
         if (!outcome.Completed)
@@ -195,6 +253,7 @@ public sealed partial class UsersViewModel : ObservableObject
         var result = outcome.Value!;
         await ReloadAsync();
         RefusalMessage = result.Refusal?.OperatorText();
+        IsCopied = false;
         Revealed = result.Credential;
         return result;
     }

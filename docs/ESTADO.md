@@ -137,7 +137,7 @@ máquina dotnet responde en español ("Superado", "Con error", "Omitido").
 
 ### Herramientas
 
-gentle-ai **4.4.0** (en Windows se actualiza con `go install github.com/gentleman-programming/gentle-ai/v4/cmd/gentle-ai@<versión>`
+gentle-ai **5.1.0** (desde el 2026-11-30; en Windows se actualiza con `go install github.com/gentleman-programming/gentle-ai/v5/cmd/gentle-ai@<versión>`
 y después `gentle-ai sync`), engram **3.7.1** (backup en `~/.engram/backup-20261113-pre-3.7.1/`), Docker 29.9.3 con
 `postgres:17.6`, `gh` 2.102.0 en `C:\Program Files\GitHub CLI\gh.exe`, logueado como `tomas7L`. En la herramienta Bash, las
 ediciones de C# van con scripts de Python escritos al scratchpad con la herramienta Write: los heredocs se rompen con los
