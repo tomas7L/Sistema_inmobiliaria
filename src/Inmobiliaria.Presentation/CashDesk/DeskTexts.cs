@@ -44,6 +44,15 @@ public static class DeskTexts
     public static string AmountDoesNotMatchNewBalance(decimal ledgerFigure) =>
         $"No coincide con el nuevo saldo ({Formats.Money(ledgerFigure)})";
 
+    public const string InvalidPeriod = "El período no es válido: escríbalo como mes y año, por ejemplo 11/2026.";
+
+    public const string InvalidReceivedOn =
+        "La fecha de cobro no es válida: escríbala como día, mes y año, por ejemplo 05/11/2026.";
+
+    /// <summary>Under the received date: what empty means, and how far back it may go (the domain's own bound).</summary>
+    public static string ReceivedOnHint =>
+        $"Vacío: se toma el día de hoy. Se puede poner una fecha de hasta {CollectionRules.BackDateBoundDays} días atrás.";
+
     /// <summary>"N cuentas encontradas" over the search results.</summary>
     public static string AccountsFound(int count) => count == 1 ? "1 cuenta encontrada" : $"{count} cuentas encontradas";
 
