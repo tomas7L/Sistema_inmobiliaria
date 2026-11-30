@@ -79,6 +79,18 @@ internal sealed class FakeReciboReader : IReciboReader
         RecentLimits.Add(limit);
         return Task.FromResult<IReadOnlyList<RecentCollection>>(Recent.Take(limit).ToList());
     }
+
+    /// <summary>What a tenant search returns; empty unless a test sets it.</summary>
+    public TenantSearchResult TenantResult { get; set; } = new([], HasMore: false);
+
+    /// <summary>Every (text, limit) a tenant search was asked for, in order.</summary>
+    public List<(string Text, int Limit)> TenantSearches { get; } = [];
+
+    public Task<TenantSearchResult> SearchByTenantAsync(string text, int limit, CancellationToken ct = default)
+    {
+        TenantSearches.Add((text, limit));
+        return Task.FromResult(TenantResult);
+    }
 }
 
 /// <summary>A clock the test sets, so "today" is never the machine's.</summary>

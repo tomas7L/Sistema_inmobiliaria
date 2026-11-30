@@ -1,4 +1,5 @@
 using Inmobiliaria.Domain.Collection;
+using Inmobiliaria.Domain.Shared;
 using Microsoft.EntityFrameworkCore;
 using static Inmobiliaria.Infrastructure.Persistence.ReciboRows;
 
@@ -81,6 +82,56 @@ public sealed class ReciboReader : IReciboReader
             .ThenByDescending(c => EF.Property<Guid>(c, "Id"))
             .Take(limit)
             .ToListAsync(ct);
+
+        return await ToRecentAsync(collections, ct);
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino design 3.1. Postgres here has no accent-insensitive comparison, so the printed names
+    /// of every locatario recibo (two short columns each) are folded in memory, as every search folds (<see cref="TextFold"/>);
+    /// only the matching collections are then read, one more than the limit to know whether more matched.
+    /// </summary>
+    public async Task<TenantSearchResult> SearchByTenantAsync(string text, int limit, CancellationToken ct = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+
+        if (!AccountSearch.IsSearchable(text))
+        {
+            return new TenantSearchResult([], HasMore: false);
+        }
+
+        var wanted = TextFold.Fold(text);
+        var printed = await _context.Recibos.AsNoTracking()
+            .Where(r => EF.Property<string>(r, "Copy") == nameof(ReciboCopy.Locatario))
+            .Select(r => new { CollectionId = EF.Property<Guid>(r, "CollectionId"), Tenant = EF.Property<string>(r, "TenantName") })
+            .ToListAsync(ct);
+        var matching = printed
+            .Where(r => TextFold.Fold(r.Tenant).Contains(wanted, StringComparison.Ordinal))
+            .Select(r => r.CollectionId)
+            .ToList();
+
+        if (matching.Count == 0)
+        {
+            return new TenantSearchResult([], HasMore: false);
+        }
+
+        var collections = await _context.Collections.AsNoTracking()
+            .Where(c => matching.Contains(EF.Property<Guid>(c, "Id")))
+            .OrderByDescending(c => EF.Property<DateTimeOffset>(c, "RecordedAt"))
+            .ThenByDescending(c => EF.Property<Guid>(c, "Id"))
+            .Take(limit + 1)
+            .ToListAsync(ct);
+
+        var hasMore = collections.Count > limit;
+        return new TenantSearchResult(await ToRecentAsync(collections.Take(limit).ToList(), ct), hasMore);
+    }
+
+    /// <summary>
+    /// The recent-list rows of <paramref name="collections"/>, in their order: both numbers, the printed tenant, the period,
+    /// the dates and the annulled flag. Shared by the recent list and the tenant search, so the two cannot drift apart.
+    /// </summary>
+    private async Task<IReadOnlyList<RecentCollection>> ToRecentAsync(IReadOnlyList<Dictionary<string, object>> collections, CancellationToken ct)
+    {
         var collectionIds = collections.Select(c => Read<Guid>(c, "Id")).ToList();
 
         var recibos = await _context.Recibos.AsNoTracking()

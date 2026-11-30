@@ -26,4 +26,7 @@ internal sealed class PerCallReciboReader : IReciboReader
 
     public Task<IReadOnlyList<RecentCollection>> RecentAsync(int limit, CancellationToken ct = default) =>
         PerCall.RunAsync(_factory, context => new ReciboReader(context).RecentAsync(limit, ct));
+
+    public Task<TenantSearchResult> SearchByTenantAsync(string text, int limit, CancellationToken ct = default) =>
+        PerCall.RunAsync(_factory, context => new ReciboReader(context).SearchByTenantAsync(text, limit, ct));
 }

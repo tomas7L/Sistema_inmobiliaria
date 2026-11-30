@@ -16,7 +16,18 @@ public interface IReciboReader
 
     /// <summary>The newest <paramref name="limit"/> collections, newest first.</summary>
     Task<IReadOnlyList<RecentCollection>> RecentAsync(int limit, CancellationToken ct = default);
+
+    /// <summary>
+    /// The collections whose locatario recibo's printed tenant name contains <paramref name="text"/>, ignoring case and
+    /// accents, newest first by when they were recorded, at most <paramref name="limit"/> (busqueda-de-cobros-por-inquilino
+    /// spec Requirements 2 and 3). The name is the one printed at issue, not the person's current one. Fewer than two
+    /// meaningful characters find nothing.
+    /// </summary>
+    Task<TenantSearchResult> SearchByTenantAsync(string text, int limit, CancellationToken ct = default);
 }
+
+/// <summary>A tenant search's collections, and whether more matched than were returned.</summary>
+public sealed record TenantSearchResult(IReadOnlyList<RecentCollection> Collections, bool HasMore);
 
 /// <summary>One issued recibo with the id a voiding needs, which the domain <see cref="Recibo"/> does not carry.</summary>
 public sealed record IssuedRecibo(Guid ReciboId, Recibo Recibo);

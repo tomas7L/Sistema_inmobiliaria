@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Inmobiliaria.Infrastructure.Tests;
 
 /// <summary>
-/// ui-de-cobranza spec tests 21, 22, 23 and 41 (reader half), design section 5.2. Recibos are issued and
-/// voided through the real desk, and read back as each real login role.
+/// ui-de-cobranza spec tests 21, 22, 23 and 41 (reader half), design section 5.2, and busqueda-de-cobros-por-inquilino spec
+/// tests 2, 3, 4 and 7. Recibos are issued and voided through the real desk, and read back as each real login role.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class ReciboReaderTests
@@ -39,6 +39,31 @@ public sealed class ReciboReaderTests
         var preview = await desk.PreviewVoidAsync(reciboId, reason, UserRole.Admin);
         Assert.True(preview.CanCommit, $"The voiding was refused: {preview.Refusal}.");
         Assert.True((await desk.VoidAsync(preview)).Succeeded);
+    }
+
+    /// <summary>Renames the account's tenant, so the next recibo the desk issues prints that name.</summary>
+    private static async Task RenameTenantAsync(DeskWorld world, Guid accountId, string firstName, string lastName)
+    {
+        await using var connection = await ReciboTestSupport.OpenAsync(world.Database.Context);
+        await ReciboTestSupport.ExecAsync(
+            connection,
+            """
+            UPDATE parties SET first_name = @first, last_name = @last
+             WHERE id = (SELECT cp.party_id FROM contract_parties cp
+                           JOIN contract_accounts a ON a.contract_id = cp.contract_id
+                          WHERE a.id = @account AND cp.role = 'Tenant' AND cp.removed_at IS NULL)
+            """,
+            ("first", firstName),
+            ("last", lastName),
+            ("account", accountId));
+    }
+
+    /// <summary>An account whose tenant is <paramref name="firstName"/> <paramref name="lastName"/>, paid once.</summary>
+    private static async Task<CollectionResult> PaidForAsync(DeskWorld world, string firstName, string lastName)
+    {
+        var accountId = await world.SeedAccountAsync();
+        await RenameTenantAsync(world, accountId, firstName, lastName);
+        return await PayAsync(world, accountId);
     }
 
     /// <summary>Spec test 21: either number finds the whole pair; an unknown number finds nothing.</summary>
@@ -213,5 +238,113 @@ public sealed class ReciboReaderTests
         Assert.Equal(
             later.Propietario.Recibo.Total,
             await ReciboTestSupport.ScalarAsync<decimal>(check, "SELECT total FROM recibos WHERE id = @id", ("id", later.Propietario.ReciboId)));
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec tests 2 and 7: a payment older than the newest ones is found by a folded part of its
+    /// printed tenant name, ignoring case and accents, as each role; the propietario copy does not duplicate it; the lessor's
+    /// name, printed on the same recibos, is not searched.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Empleado)]
+    public async Task ATenantSearch_ReachesPastTheNewest_ByAFoldedPartOfThePrintedName(UserRole role)
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        var target = await PaidForAsync(world, "Raúl", "Gómez");
+        await PayAsync(world, await world.SeedAccountAsync());
+        await PayAsync(world, await world.SeedAccountAsync());
+
+        var (context, _) = await ContextAsAsync(world, role);
+        await using var _context = context;
+        var reader = new ReciboReader(context);
+        Assert.DoesNotContain(await reader.RecentAsync(2), r => r.CollectionId == target.CollectionId);
+
+        foreach (var typed in new[] { "GOMEZ", "raul", "  gómez, r  ", "ez, ra" })
+        {
+            var found = await reader.SearchByTenantAsync(typed, 2);
+
+            var only = Assert.Single(found.Collections);
+            Assert.Equal(
+                (target.CollectionId!.Value, target.LocatarioNumber!.Value, target.PropietarioNumber!.Value, "Gómez, Raúl"),
+                (only.CollectionId, only.LocatarioNumber, only.PropietarioNumber, only.Tenant));
+            Assert.False(found.HasMore);
+        }
+
+        // The comma sits between the two names, as at the account search; the lessor, Juan Gomez, is not the tenant.
+        Assert.Empty((await reader.SearchByTenantAsync("gomez raul", 2)).Collections);
+        Assert.Empty((await reader.SearchByTenantAsync("juan", 2)).Collections);
+    }
+
+    /// <summary>busqueda-de-cobros-por-inquilino spec test 2: fewer than two letters find nothing, without a query.</summary>
+    [Theory]
+    [InlineData("m")]
+    [InlineData("  á ")]
+    [InlineData("")]
+    public async Task ATenantSearch_BelowTwoLetters_FindsNothing_WithoutAQuery(string typed)
+    {
+        // Nothing listens on port 1: any query would throw instead of returning.
+        var options = new DbContextOptionsBuilder<InmobiliariaDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1")
+            .Options;
+        await using var unreachable = new InmobiliariaDbContext(options);
+
+        var found = await new ReciboReader(unreachable).SearchByTenantAsync(typed, 50);
+
+        Assert.Empty(found.Collections);
+        Assert.False(found.HasMore);
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec test 3: the printed name is searched, not the person's current one. After the
+    /// tenant is renamed, the old payment is found under the old text and not under the new.
+    /// </summary>
+    [SkippableFact]
+    public async Task ATenantSearch_MatchesThePrintedName_NotTheCurrentOne()
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        var accountId = await world.SeedAccountAsync();
+        var paid = await PayAsync(world, accountId);
+        await RenameTenantAsync(world, accountId, "María José", "Pérez");
+        var reader = new ReciboReader(world.NewContext());
+
+        Assert.Empty((await reader.SearchByTenantAsync("maria jose", 50)).Collections);
+        Assert.Equal(
+            [paid.CollectionId!.Value],
+            (await reader.SearchByTenantAsync("perez, maria", 50)).Collections.Select(c => c.CollectionId));
+    }
+
+    /// <summary>
+    /// busqueda-de-cobros-por-inquilino spec test 4: matches come newest first by recorded time, with the annulled flag, at most
+    /// the limit, and the result says whether more matched.
+    /// </summary>
+    [SkippableFact]
+    public async Task ATenantSearch_IsNewestFirst_FlagsTheAnnulled_AndSaysWhetherMoreMatched()
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        var oldest = await PayAsync(world, await world.SeedAccountAsync());
+        var middleAccount = await world.SeedAccountAsync();
+        var middle = await PayAsync(world, middleAccount);
+        await VoidAsync(world.NewDesk(), await world.LatestReciboIdAsync(middleAccount), "Cobrado por error");
+        await PaidForAsync(world, "Lucía", "Paz");
+        var newest = await PayAsync(world, await world.SeedAccountAsync());
+        var reader = new ReciboReader(world.NewContext());
+
+        var all = await reader.SearchByTenantAsync("perez", 3);
+        Assert.Equal(
+            [newest.CollectionId!.Value, middle.CollectionId!.Value, oldest.CollectionId!.Value],
+            all.Collections.Select(c => c.CollectionId));
+        Assert.Equal([false, true, false], all.Collections.Select(c => c.IsAnnulled));
+        Assert.False(all.HasMore);
+
+        var two = await reader.SearchByTenantAsync("perez", 2);
+        Assert.Equal([newest.CollectionId!.Value, middle.CollectionId!.Value], two.Collections.Select(c => c.CollectionId));
+        Assert.True(two.HasMore);
     }
 }
