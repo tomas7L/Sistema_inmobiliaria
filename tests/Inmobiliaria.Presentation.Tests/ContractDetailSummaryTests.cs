@@ -144,15 +144,16 @@ public class ContractDetailSummaryTests
         Assert.Equal(note, viewModel.StateNote ?? string.Empty);
     }
 
+    /// <summary>A cancelled contract shows no end date (task 12.3d, seen 2026-11-20): the day it was cancelled is not its end.</summary>
     [Theory]
-    [InlineData(EndReason.Expiry, "El contrato terminó: su canon ya no se ajusta ni se corrige.")]
-    [InlineData(EndReason.LoadedByMistake, "Contrato cancelado: no tiene ajustes.")]
-    public async Task AClosedContract_HasNoNextAdjustment(EndReason reason, string text)
+    [InlineData(EndReason.Expiry, "El contrato terminó: su canon ya no se ajusta ni se corrige.", "Fin: 30/11/2026")]
+    [InlineData(EndReason.LoadedByMistake, "Contrato cancelado: no tiene ajustes.", "Fin: —")]
+    public async Task AClosedContract_HasNoNextAdjustment(EndReason reason, string text, string end)
     {
         var viewModel = await LoadedAsync(Detail(ContractStatus.Ended, reason, Clause()));
 
         Assert.Equal(text, viewModel.NextAdjustmentText);
-        Assert.Contains("Fin: 30/11/2026", Lines(viewModel.AmountLines));
+        Assert.Contains(end, Lines(viewModel.AmountLines));
     }
 
     [Fact]

@@ -176,8 +176,8 @@
                         </Separator.Style>
                     </Separator>
                     <TextBlock Text="{Binding NextAdjustmentText}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                    <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,12,0,0"
-                               Text="La cláusula se puede cambiar hasta el primer ajuste confirmado. El cambio vale desde el próximo ajuste." />
+                    <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,12,0,0" Text="{Binding ClauseHintText}"
+                               Visibility="{Binding ClauseHintText, Converter={StaticResource Set}}" />
                 </StackPanel>
             </Border>
 

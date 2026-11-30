@@ -1009,6 +1009,38 @@ public class ContractDetailViewModelTests
         Assert.False(viewModel.IsSummaryOpen);
     }
 
+    /// <summary>
+    /// Task 12.3d, seen 2026-11-20: a cancelled contract shows no end date, since the day it was cancelled can fall before its
+    /// start; an ended one keeps the day it ended.
+    /// </summary>
+    [Fact]
+    public async Task ACancelledContract_ShowsNoEndDate_AndAnEndedOneItsEnd()
+    {
+        var ended = Detail(ContractStatus.Ended) with { ActualEndDate = new DateOnly(2026, 10, 31), EndReason = EndReason.Expiry };
+        var cancelled = Detail(ContractStatus.Ended) with { ActualEndDate = new DateOnly(2025, 12, 20), EndReason = EndReason.LoadedByMistake };
+
+        Assert.Equal("—", (await LoadedAsync(cancelled)).AmountLines.Single(l => l.Label == "Fin").Value);
+        Assert.Equal("31/10/2026", (await LoadedAsync(ended)).AmountLines.Single(l => l.Label == "Fin").Value);
+    }
+
+    /// <summary>
+    /// Task 12.3d, seen 2026-11-20: the clause card says the clause can change only while the contract runs; a cancelled or an
+    /// ended contract's card does not, since its clause no longer changes (ContractClauseViewModel refuses both).
+    /// </summary>
+    [Theory]
+    [InlineData(ContractStatus.Active, null, true)]
+    [InlineData(ContractStatus.PendingTermination, null, true)]
+    [InlineData(ContractStatus.Ended, EndReason.Expiry, false)]
+    [InlineData(ContractStatus.Ended, EndReason.LoadedByMistake, false)]
+    public async Task TheClauseHint_ShowsOnlyWhileTheContractRuns(ContractStatus status, EndReason? reason, bool shown)
+    {
+        var viewModel = await LoadedAsync(Detail(status) with { EndReason = reason });
+
+        Assert.Equal(
+            shown ? "La cláusula se puede cambiar hasta el primer ajuste confirmado. El cambio vale desde el próximo ajuste." : null,
+            viewModel.ClauseHintText);
+    }
+
     /// <summary>Spec Requirement 23: it stays readable, marked as cancelled, and an ordinary end reads as ended.</summary>
     [Fact]
     public void TheList_MarksACancelledContract()

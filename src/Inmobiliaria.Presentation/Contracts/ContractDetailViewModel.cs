@@ -222,7 +222,7 @@ public sealed partial class ContractDetailViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsNoticeOffered), nameof(IsUndoNoticeOffered), nameof(IsEndOffered), nameof(IsUndoEndOffered))]
     [NotifyPropertyChangedFor(nameof(IsCancelOffered), nameof(IsAccountOffered), nameof(HasNoEvents))]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Subtitle), nameof(StateNote), nameof(PartyLines), nameof(UnitLines))]
-    [NotifyPropertyChangedFor(nameof(ClauseLines), nameof(AmountLines), nameof(NextAdjustmentText), nameof(CorrectionHeaderText))]
+    [NotifyPropertyChangedFor(nameof(ClauseLines), nameof(AmountLines), nameof(NextAdjustmentText), nameof(ClauseHintText), nameof(CorrectionHeaderText))]
     private ContractDetail? _detail;
 
     /// <summary>The reason, who and when of what was cancelled, undone or removed, oldest first.</summary>
@@ -345,9 +345,17 @@ public sealed partial class ContractDetailViewModel : ObservableObject
                     ? $"{plan.Instalments} {(plan.Instalments == 1 ? "cuota" : "cuotas")} de {Formats.Money(plan.Amount)}"
                     : "Sin plan"),
             new DetailLine("Inicio", Formats.Date(d.StartDate)),
-            new DetailLine("Fin", Formats.Date(d.ActualEndDate ?? d.NominalEndDate)),
+            new DetailLine("Fin", d.IsCancelled ? "—" : Formats.Date(d.ActualEndDate ?? d.NominalEndDate)),
         ]
         : [];
+
+    /// <summary>
+    /// The clause card's note on changing the clause, only while the contract runs: a cancelled or an ended contract's clause no
+    /// longer changes (<see cref="ContractClauseViewModel"/> refuses both), so its card says nothing of it (task 12.3d).
+    /// </summary>
+    public string? ClauseHintText => Detail is { IsCancelled: false, Status: not ContractStatus.Ended }
+        ? "La cláusula se puede cambiar hasta el primer ajuste confirmado. El cambio vale desde el próximo ajuste."
+        : null;
 
     /// <summary>When the next adjustment falls due and what it reads; or why there is none.</summary>
     public string? NextAdjustmentText => Detail switch
