@@ -7,6 +7,10 @@ public static class ReciboSearch
 {
     public const string TypeANumber = "Escriba el número de uno de los dos recibos.";
 
+    /// <summary>The typed number matches none of the recent collections; Enter searches the older ones.</summary>
+    public static string NotAmongRecent(string number) =>
+        $"Entre los 50 más recientes no hay ningún recibo con el número {number}. Presione Enter para buscarlo entre los anteriores.";
+
     public static string NotFound(long number) => $"No hay ningún recibo con el número {number}.";
 
     /// <summary>Digits only; the reader itself returns nothing for a number the column cannot hold.</summary>

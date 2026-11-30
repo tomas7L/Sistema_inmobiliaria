@@ -262,7 +262,7 @@
 
             <views:RecentCollectionsView x:Name="RecentCollectionsViewScreen">
                 <views:RecentCollectionsView.Style>
-                    <Style TargetType="views:RecentCollectionsView">
+                    <Style TargetType="views:RecentCollectionsView" BasedOn="{StaticResource Theme.Page}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
@@ -469,6 +469,10 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
                                      Value="{x:Static shell:NavigationTarget.CashDesk}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
+                                     Value="{x:Static shell:NavigationTarget.RecentCollections}">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         </Style.Triggers>

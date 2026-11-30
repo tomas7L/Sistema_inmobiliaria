@@ -5,48 +5,237 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
              mc:Ignorable="d"
-             d:DesignHeight="600" d:DesignWidth="900">
-    <DockPanel Margin="12">
-        <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Actualizar" Padding="12,4" Command="{Binding LoadCommand}" />
-                <TextBlock Text="Cobros recientes" FontSize="18" FontWeight="SemiBold" />
-            </DockPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <TextBlock Text="Buscar por número de recibo: " VerticalAlignment="Center" />
-                <TextBox Width="120" Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Content="Buscar" Margin="4,0,0,0" Padding="10,2" Command="{Binding FindCommand}" />
-            </StackPanel>
-            <TextBlock Text="{Binding FindMessage}" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" Foreground="#FFB00020" />
+             d:DesignHeight="785" d:DesignWidth="1268">
+    <!--
+        Cobros recientes as the designer drew it (canvas "CajaRecientes", 1536 x 785): the number search, then the newest 50 in a
+        card whose table scrolls inside it. Typing filters them; Enter finds any number, older ones included. "Ver" and a number
+        found show both recibos as sheets in place of the list, with "Volver a la lista". Bound to RecentCollectionsViewModel.
+    -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ReciboPaper.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <views:SetToVisibleConverter x:Key="Set" />
+            <BooleanToVisibilityConverter x:Key="Shown" />
+
+            <!-- A cell's text, centred; an annulled collection reads muted (the canvas's "tr.void"). -->
+            <Style x:Key="CellText" TargetType="TextBlock">
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsAnnulled}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="AlertBase" TargetType="Border">
+                <Setter Property="CornerRadius" Value="14" />
+                <Setter Property="Padding" Value="14,10" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+            </Style>
+            <Style x:Key="AlertBad" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+                <Setter Property="Background" Value="{DynamicResource Theme.BadBack}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Bad}" />
+            </Style>
+            <Style x:Key="AlertInfo" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+                <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- The page's margins, as every screen drawn to the 1536 x 785 canvas. -->
+    <Grid Margin="32,20,32,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Cobros recientes" Style="{StaticResource Theme.Title}" />
+            <TextBlock Text="Los 50 cobros más nuevos, con los dos números de recibo. Los anteriores se buscan por número." Style="{StaticResource Theme.Subtitle}" />
         </StackPanel>
 
-        <views:ReciboView DockPanel.Dock="Bottom" DataContext="{Binding Recibo}" Margin="0,8,0,0" />
+        <!-- The number search: typing filters the list; Enter finds the number among all the recibos. -->
+        <Border Grid.Row="1" Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,12,0,0" MaxWidth="920" HorizontalAlignment="Left" Width="920">
+            <StackPanel>
+                <TextBlock Text="Buscar por número de recibo" Style="{StaticResource Theme.Label}" />
+                <Grid>
+                    <TextBox Style="{StaticResource Theme.Input}" Padding="40,0,16,0" Tag="Por ejemplo: 24302"
+                             Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <Viewbox Width="16" Height="16" Margin="17,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M4,11 A7,7 0 1 1 18,11 A7,7 0 1 1 4,11 Z M20,20 L16,16" Stroke="{DynamicResource Theme.Muted}"
+                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+                <TextBlock Text="Escriba el número de uno de los dos recibos. Enter lo busca también entre los anteriores." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
 
-        <DataGrid ItemsSource="{Binding Entries}" AutoGenerateColumns="False" CanUserAddRows="False"
-                  CanUserDeleteRows="False" HeadersVisibility="Column" Margin="0,8,0,0">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Recibos" Binding="{Binding NumbersText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Locatario" Binding="{Binding Tenant}" IsReadOnly="True" Width="*" />
-                <DataGridTextColumn Header="Período" Binding="{Binding PeriodText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Fecha de cobro" Binding="{Binding ReceivedOnText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Registrado" Binding="{Binding RecordedText}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Estado" Binding="{Binding AnnulledText}" IsReadOnly="True" />
-                <DataGridTemplateColumn Header="">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Ver" Padding="8,0"
-                                        Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                                <Button Content="Anular" Padding="8,0" Margin="4,0,0,0"
-                                        Command="{Binding DataContext.VoidCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+        <StackPanel Grid.Row="2" Margin="0,12,0,0" MaxWidth="1100" HorizontalAlignment="Left" Width="1100">
+            <Border Style="{StaticResource AlertBad}" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+            <Border Style="{StaticResource AlertInfo}" Visibility="{Binding FindMessage, Converter={StaticResource Set}}">
+                <TextBlock Text="{Binding FindMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+        </StackPanel>
+
+        <!-- The list: in its card, the only part that grows; its table scrolls inside it. -->
+        <Border Grid.Row="3" Padding="8,8,8,4" MaxWidth="1100" HorizontalAlignment="Left" Width="1100"
+                VerticalAlignment="Top">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource Theme.Card}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsViewing}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="14,10,14,6">
+                    <Button DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Theme.SmallGhostButton}" Command="{Binding LoadCommand}" />
+                    <TextBlock Text="Cobros" Style="{StaticResource Theme.CardTitle}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <DataGrid Grid.Row="1" Style="{StaticResource Theme.Table}" ItemsSource="{Binding Shown}" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="{Binding Shown.Count, Converter={StaticResource Set}}">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="RECIBOS" Width="1.3*" MinWidth="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="Numbers" Text="{Binding NumbersText}" FontWeight="Bold" Style="{StaticResource CellText}" Margin="0,8" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsAnnulled}" Value="True">
+                                            <Setter TargetName="Numbers" Property="TextDecorations" Value="Strikethrough" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="LOCATARIO" Width="1.4*" MinWidth="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Tenant}" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="PERÍODO" Width="0.8*" MinWidth="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding PeriodText}" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="FECHA DE COBRO" Width="1*" MinWidth="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding ReceivedOnText}" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="REGISTRADO" Width="1.1*" MinWidth="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding RecordedText}" Style="{StaticResource CellText}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="ESTADO" Width="0.9*" MinWidth="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid HorizontalAlignment="Center">
+                                        <Border Style="{StaticResource Theme.Chip}" Tag="bad" Visibility="{Binding IsAnnulled, Converter={StaticResource Shown}}">
+                                            <TextBlock Text="{Binding AnnulledText}" />
+                                        </Border>
+                                        <TextBlock x:Name="None" Text="—" Foreground="{DynamicResource Theme.Muted}" HorizontalAlignment="Center" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsAnnulled}" Value="True">
+                                            <Setter TargetName="None" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="" Width="1.3*" MinWidth="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Content="Ver" Style="{StaticResource Theme.SmallGhostButton}" Margin="0,6,8,6"
+                                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Anular" Style="{StaticResource Theme.SmallGhostButton}" Margin="0,6"
+                                                Command="{Binding DataContext.VoidCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Grid.Row="2" Text="{Binding ListMessage}" Style="{StaticResource Theme.Hint}" FontSize="15" Margin="14,14"
+                           Visibility="{Binding ListMessage, Converter={StaticResource Set}}" />
+                <TextBlock Grid.Row="3" Text="Se muestran los 50 más recientes. Los anteriores se encuentran por número de recibo."
+                           Style="{StaticResource Theme.Hint}" Margin="14,10,14,14" />
+            </Grid>
+        </Border>
+
+        <!-- One pair, in place of the list: what it is, print or void it, and the way back. -->
+        <Grid Grid.Row="3" Visibility="{Binding IsViewing, Converter={StaticResource Shown}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Left" Content="Volver a la lista" Style="{StaticResource Theme.GhostButton}" Command="{Binding BackToListCommand}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Anular" Style="{StaticResource Theme.GhostButton}" Command="{Binding VoidShownCommand}" Margin="0,0,12,0" />
+                        <Button Content="Imprimir los dos recibos" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding Recibo.PrintBothCommand}" />
+                    </StackPanel>
+                </DockPanel>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding Recibo.AnnulmentText, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Recibo.AnnulmentText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <Border Style="{StaticResource AlertInfo}" Visibility="{Binding Recibo.PrintMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Recibo.PrintMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding Recibo.Runner.ErrorMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Recibo.Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl DataContext="{Binding Recibo}" ItemsSource="{Binding Copies}" ItemTemplate="{StaticResource Paper}" Margin="0,0,-16,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" VerticalAlignment="Top" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

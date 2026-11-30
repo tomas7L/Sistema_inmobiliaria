@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:collection="clr-namespace:Inmobiliaria.Domain.Collection;assembly=Inmobiliaria.Domain">
+    <!--
+        A recibo as a sheet of paper, shared by the cash desk's last step and Cobros recientes. Bound to a ReciboCopyView inside
+        an ItemsControl whose DataContext is the ReciboViewModel, whose PrintCommand prints that copy.
+    -->
+    <!-- A recibo as a sheet of paper (the canvas's ".paper"): white in both themes, as printed. -->
+    <DataTemplate x:Key="Paper">
+        <Border Background="#FFFFFFFF" BorderBrush="#FFC4C9D2" BorderThickness="1" CornerRadius="6" Padding="26,22" Margin="0,0,16,0"
+                TextElement.Foreground="#FF1B2130">
+            <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" CornerRadius="12" Padding="12,4" Background="#FFE8EAED" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CopyName}" Foreground="#FF3F4757" FontSize="12" FontWeight="Bold" />
+                    </Border>
+                    <Border BorderBrush="#FF1B2130" BorderThickness="1.5" Padding="10,3" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Legend}" FontSize="12" FontWeight="Bold" />
+                    </Border>
+                </DockPanel>
+                <TextBlock Margin="0,10,0,8" FontSize="20" FontWeight="Bold"><Run Text="Recibo " /><Run Text="{Binding NumberText, Mode=OneWay}" /></TextBlock>
+                <Grid TextElement.FontSize="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Fecha" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                    <TextBlock Grid.Column="1" Text="{Binding ReceivedOnText}" Margin="0,2" />
+                    <TextBlock x:Name="TenantLabel" Grid.Row="1" Text="Recibimos de" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Tenant}" TextWrapping="Wrap" Margin="0,2" />
+                    <TextBlock x:Name="LessorLabel" Grid.Row="2" Text="Locador" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Lessors}" TextWrapping="Wrap" Margin="0,2" />
+                    <TextBlock Grid.Row="3" Text="Unidad" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Units}" TextWrapping="Wrap" Margin="0,2" />
+                    <TextBlock Grid.Row="4" Text="Período" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding PeriodText}" Margin="0,2" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Lines}" Margin="0,10,0,0" TextElement.FontSize="14">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <DockPanel Margin="0,5">
+                                    <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding AmountText}" Margin="12,0,0,0" />
+                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Rectangle Height="1" Stroke="#FFC4C9D2" StrokeThickness="1" StrokeDashArray="4 3" SnapsToDevicePixels="True" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                                    <Setter TargetName="Amount" Property="Foreground" Value="#FFA01C15" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border BorderThickness="0,2,0,0" BorderBrush="#FF1B2130" Padding="0,10,0,0" Margin="0,2,0,0">
+                    <DockPanel TextElement.FontWeight="Bold" TextElement.FontSize="16">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" />
+                        <TextBlock Text="Total" />
+                    </DockPanel>
+                </Border>
+                <Button Content="Imprimir este recibo" Style="{StaticResource Theme.SmallGhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                        Command="{Binding DataContext.PrintCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}" />
+            </StackPanel>
+        </Border>
+        <!-- The owner's copy names the tenant and who receives the money (canvas "CajaRecibos"). -->
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Copy}" Value="{x:Static collection:ReciboCopy.Propietario}">
+                <Setter TargetName="TenantLabel" Property="Text" Value="Locatario" />
+                <Setter TargetName="LessorLabel" Property="Text" Value="Recibe" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>
