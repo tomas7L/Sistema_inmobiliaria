@@ -29,8 +29,9 @@ public static class ReciboLineLabels
 }
 
 /// <summary>One recibo line as the operator reads it: its label and its signed amount.</summary>
-public sealed record ReciboLineView(string Label, string AmountText)
+/// <param name="IsNegative">A deducted line, which the recibo shows in red (the canvas's ".neg").</param>
+public sealed record ReciboLineView(string Label, string AmountText, bool IsNegative = false)
 {
     public static IReadOnlyList<ReciboLineView> Of(IEnumerable<ReciboLine> lines) =>
-        lines.Select(l => new ReciboLineView(ReciboLineLabels.For(l.Kind), Formats.Money(l.Amount))).ToList();
+        lines.Select(l => new ReciboLineView(ReciboLineLabels.For(l.Kind), Formats.Money(l.Amount), l.Amount < 0)).ToList();
 }

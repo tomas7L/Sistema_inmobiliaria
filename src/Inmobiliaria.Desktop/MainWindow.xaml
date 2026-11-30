@@ -290,7 +290,7 @@
 
             <views:CashDeskView x:Name="CashDeskScreen">
                 <views:CashDeskView.Style>
-                    <Style TargetType="views:CashDeskView">
+                    <Style TargetType="views:CashDeskView" BasedOn="{StaticResource Theme.Page}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
@@ -465,6 +465,10 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
                                      Value="{x:Static shell:NavigationTarget.Notices}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
+                                     Value="{x:Static shell:NavigationTarget.CashDesk}">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         </Style.Triggers>

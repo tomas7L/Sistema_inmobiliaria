@@ -114,6 +114,9 @@ public sealed class AccountRow
 
     public string Tenants => Listing.Tenants;
 
+    /// <summary>The avatar's two letters.</summary>
+    public string Initials => DeskTexts.Initials(Listing.Tenants);
+
     public string Lessors => Listing.Lessors;
 
     public string Units => Listing.Units;
@@ -121,6 +124,9 @@ public sealed class AccountRow
     public string ShortId => Listing.ContractShortId;
 
     public string StatusText => Formats.Status(Listing.Status);
+
+    /// <summary>The contract's status, for the chip's colour.</summary>
+    public Domain.Leasing.ContractStatus Status => Listing.Status;
 
     public bool IsReady => Listing.Readiness.IsReady;
 

@@ -5,165 +5,899 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
              xmlns:desk="clr-namespace:Inmobiliaria.Presentation.CashDesk;assembly=Inmobiliaria.Presentation"
+             xmlns:leasing="clr-namespace:Inmobiliaria.Domain.Leasing;assembly=Inmobiliaria.Domain"
+             xmlns:collection="clr-namespace:Inmobiliaria.Domain.Collection;assembly=Inmobiliaria.Domain"
              mc:Ignorable="d"
-             d:DesignHeight="600" d:DesignWidth="1000">
+             d:DesignHeight="785" d:DesignWidth="1268">
+    <!--
+        The cash desk as the designer drew it (canvas "Caja", "CajaCobro", "CajaResumen", "CajaRecibos" and the error boards,
+        1536 x 785): four steps, one on screen at a time, chosen by the view-model's Step. Bound to CashDeskViewModel; no logic
+        lives here. Money fields bind on lost focus, so a preview follows a finished value rather than every keystroke (D23).
+    -->
     <UserControl.Resources>
-        <!-- Shown only when the bound value is not null; the view decides nothing else. -->
-        <Style x:Key="WhenSet" TargetType="FrameworkElement">
+        <views:SetToVisibleConverter x:Key="Set" />
+        <BooleanToVisibilityConverter x:Key="Shown" />
+        <views:StepPillConverter x:Key="Pill" />
+
+        <!-- The canvas's ".av": the account's initials in a circle. -->
+        <Style x:Key="Avatar" TargetType="Border">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Select}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="AvatarText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The canvas's alerts: a tinted box in the colour of what it says. -->
+        <Style x:Key="AlertBase" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="AlertWarn" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.WarnBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Warn}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Warn}" />
+        </Style>
+        <Style x:Key="AlertBad" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.BadBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Bad}" />
+        </Style>
+        <Style x:Key="AlertOk" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.OkBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Ok}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ok}" />
+        </Style>
+        <Style x:Key="AlertInfo" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+        </Style>
+        <Style x:Key="AlertTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- The canvas's ".tag": a small upper-case label in a pill. -->
+        <Style x:Key="Tag" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface2}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+            <Setter Property="TextElement.FontSize" Value="12" />
+            <Setter Property="TextElement.FontWeight" Value="Bold" />
+        </Style>
+
+        <!-- One pill of the step bar: the step on screen filled, those before it ticked off, those after it muted. -->
+        <Style x:Key="StepPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Padding" Value="5,5,14,5" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Muted}" />
+            <Setter Property="TextElement.FontSize" Value="13" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
+                <Trigger Property="Tag" Value="done">
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink}" />
+                </Trigger>
+                <Trigger Property="Tag" Value="now">
+                    <Setter Property="Background" Value="{DynamicResource Theme.NavOn}" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface2}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="done">
+                    <Setter Property="Background" Value="{DynamicResource Theme.Ok}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Background}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="now">
+                    <Setter Property="Background" Value="#38FFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="StepLine" TargetType="Border">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="2" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
 
-        <DataTemplate x:Key="Lines">
-            <ItemsControl ItemsSource="{Binding}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding AmountText}" />
-                            <TextBlock Text="{Binding Label}" />
-                        </DockPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </DataTemplate>
-    </UserControl.Resources>
+        <!-- The step bar, drawn below the subtitle on the search and beside the title on the other three steps. -->
+        <ControlTemplate x:Key="StepBar" TargetType="ContentControl">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource StepPill}" Tag="{Binding Step, Converter={StaticResource Pill}, ConverterParameter={x:Static desk:DeskStep.Account}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource StepNumber}"><TextBlock Text="1" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <TextBlock Text="Cuenta" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StepLine}" />
+                <Border Style="{StaticResource StepPill}" Tag="{Binding Step, Converter={StaticResource Pill}, ConverterParameter={x:Static desk:DeskStep.Data}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <TextBlock Text="Datos del cobro" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StepLine}" />
+                <Border Style="{StaticResource StepPill}" Tag="{Binding Step, Converter={StaticResource Pill}, ConverterParameter={x:Static desk:DeskStep.Confirm}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <TextBlock Text="Confirmar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StepLine}" />
+                <Border Style="{StaticResource StepPill}" Tag="{Binding Step, Converter={StaticResource Pill}, ConverterParameter={x:Static desk:DeskStep.Receipts}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource StepNumber}"><TextBlock Text="4" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <TextBlock Text="Recibos" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ControlTemplate>
 
-    <Grid Margin="12">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="320" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+        <!-- Shown only on one step: the Tag names it. -->
+        <Style x:Key="OnStep" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Step}" Value="{x:Static desk:DeskStep.Account}" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static desk:DeskStep.Account}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Step}" Value="{x:Static desk:DeskStep.Data}" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static desk:DeskStep.Data}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Step}" Value="{x:Static desk:DeskStep.Confirm}" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static desk:DeskStep.Confirm}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Step}" Value="{x:Static desk:DeskStep.Receipts}" />
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static desk:DeskStep.Receipts}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
 
-        <views:AccountPickerView Grid.Column="0" DataContext="{Binding Picker}" Margin="0,0,12,0" />
-
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <!--
+            An account's chips and what stops it (canvas "Caja"): status (running green, ended red), whether it can be charged
+            (green or amber), "Sin fecha de corte" when it has none, then each missing gate with what to do. Bound to an AccountRow.
+        -->
+        <DataTemplate x:Key="AccountChips">
             <StackPanel>
-                <TextBlock Text="{Binding Account.Tenants}" FontSize="16" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Account.Units}" />
+                <WrapPanel Margin="0,6,0,0">
+                    <Border x:Name="Status" Style="{StaticResource Theme.Chip}" Margin="0,0,8,4"><TextBlock Text="{Binding StatusText}" /></Border>
+                    <Border x:Name="Ready" Style="{StaticResource Theme.Chip}" Tag="warn" Margin="0,0,8,4"><TextBlock Text="{Binding ReadinessText}" /></Border>
+                    <Border x:Name="Cutover" Style="{StaticResource Theme.Chip}" Margin="0,0,8,4" Visibility="Collapsed"><TextBlock Text="Sin fecha de corte" /></Border>
+                </WrapPanel>
+                <ItemsControl ItemsSource="{Binding Problems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontSize="13.5" Foreground="{DynamicResource Theme.Ink2}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static leasing:ContractStatus.Active}">
+                    <Setter TargetName="Status" Property="Tag" Value="ok" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static leasing:ContractStatus.Ended}">
+                    <Setter TargetName="Status" Property="Tag" Value="bad" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsReady}" Value="True">
+                    <Setter TargetName="Ready" Property="Tag" Value="ok" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Listing.CutoverDate}" Value="{x:Null}">
+                    <Setter TargetName="Cutover" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-                <TextBlock Text="{Binding ReadinessBlock}" Tag="{Binding ReadinessBlock}" Style="{StaticResource WhenSet}"
-                           TextWrapping="Wrap" Foreground="#FFB00020" Margin="0,8,0,0" />
+        <!-- A recibo line (the canvas's ".line"): label and amount over a dashed rule; a deducted amount in red. -->
+        <DataTemplate x:Key="Line">
+            <StackPanel>
+                <DockPanel Margin="0,5">
+                    <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding AmountText}" Margin="12,0,0,0" />
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                </DockPanel>
+                <Rectangle Height="1" Stroke="{DynamicResource Theme.Line}" StrokeThickness="1" StrokeDashArray="4 3" SnapsToDevicePixels="True" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                    <Setter TargetName="Amount" Property="Foreground" Value="{DynamicResource Theme.Bad}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-                <GroupBox Header="Datos del cobro" Margin="0,8,0,0" Padding="8">
-                    <Grid>
+        <!-- The canvas's ".total": bold, over a solid rule. -->
+        <Style x:Key="Total" TargetType="Border">
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Padding" Value="0,10,0,0" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextElement.FontWeight" Value="Bold" />
+            <Setter Property="TextElement.FontSize" Value="16" />
+        </Style>
+
+        <!-- The canvas's ".kv": a muted label and its amount at the right. -->
+        <Style x:Key="KvLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="KvValue" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- A money field with "$" inside it, as the canvas's ".has-pre". -->
+        <Style x:Key="MoneyInput" TargetType="TextBox" BasedOn="{StaticResource Theme.Input}">
+            <Setter Property="Padding" Value="34,0,16,0" />
+        </Style>
+        <Style x:Key="MoneyPrefix" TargetType="TextBlock">
+            <Setter Property="Text" Value="$" />
+            <Setter Property="Margin" Value="17,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Muted}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <Style x:Key="FieldHint" TargetType="TextBlock" BasedOn="{StaticResource Theme.Hint}">
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="LargePrimary" TargetType="Button" BasedOn="{StaticResource Theme.PrimaryButton}">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Padding" Value="22,0" />
+        </Style>
+        <Style x:Key="LargeGhost" TargetType="Button" BasedOn="{StaticResource Theme.GhostButton}">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Padding" Value="22,0" />
+        </Style>
+
+        <!-- A recibo as a sheet of paper (the canvas's ".paper"): white in both themes, as printed. -->
+        <DataTemplate x:Key="Paper">
+            <Border Background="#FFFFFFFF" BorderBrush="#FFC4C9D2" BorderThickness="1" CornerRadius="6" Padding="26,22" Margin="0,0,16,0"
+                    TextElement.Foreground="#FF1B2130">
+                <StackPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" CornerRadius="12" Padding="12,4" Background="#FFE8EAED" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CopyName}" Foreground="#FF3F4757" FontSize="12" FontWeight="Bold" />
+                        </Border>
+                        <Border BorderBrush="#FF1B2130" BorderThickness="1.5" Padding="10,3" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Legend}" FontSize="12" FontWeight="Bold" />
+                        </Border>
+                    </DockPanel>
+                    <TextBlock Margin="0,10,0,8" FontSize="20" FontWeight="Bold"><Run Text="Recibo " /><Run Text="{Binding NumberText, Mode=OneWay}" /></TextBlock>
+                    <Grid TextElement.FontSize="14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="Período (opcional)" Margin="0,2,8,2" />
-                        <DatePicker Grid.Row="0" Grid.Column="1" SelectedDate="{Binding NamedPeriod}" />
-                        <TextBlock Grid.Row="1" Text="Fecha de cobro (vacío = hoy)" Margin="0,2,8,2" />
-                        <DatePicker Grid.Row="1" Grid.Column="1" SelectedDate="{Binding ReceivedOnInput}" />
-                        <TextBlock Grid.Row="2" Text="Tasa municipal" Margin="0,2,8,2" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TasaMunicipalText, UpdateSourceTrigger=LostFocus}" />
-                        <TextBlock Grid.Row="3" Text="Seguro" Margin="0,2,8,2" />
-                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SeguroText, UpdateSourceTrigger=LostFocus}" />
-                        <TextBlock Grid.Row="4" Text="Otros conceptos" Margin="0,2,8,2" />
-                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding OtrosConceptosText, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Text="Fecha" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                        <TextBlock Grid.Column="1" Text="{Binding ReceivedOnText}" Margin="0,2" />
+                        <TextBlock x:Name="TenantLabel" Grid.Row="1" Text="Recibimos de" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Tenant}" TextWrapping="Wrap" Margin="0,2" />
+                        <TextBlock x:Name="LessorLabel" Grid.Row="2" Text="Locador" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Lessors}" TextWrapping="Wrap" Margin="0,2" />
+                        <TextBlock Grid.Row="3" Text="Unidad" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Units}" TextWrapping="Wrap" Margin="0,2" />
+                        <TextBlock Grid.Row="4" Text="Período" Foreground="#FF565E6E" Margin="0,2,14,2" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding PeriodText}" Margin="0,2" />
                     </Grid>
-                </GroupBox>
-
-                <GroupBox Header="Lo que se debe" Margin="0,8,0,0" Padding="8">
-                    <StackPanel>
-                        <TextBlock Text="{Binding PeriodText, StringFormat='Período: {0}'}" />
-                        <TextBlock Text="{Binding ReceivedOnText, StringFormat='Fecha de cobro: {0}'}" />
-                        <TextBlock Text="{Binding PreviousAmountOwedText, StringFormat='Saldo anterior: {0}'}" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{x:Static desk:DeskTexts.LedgerFigureLabel}" FontWeight="SemiBold" />
-                            <TextBlock Text=": " FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding LedgerFigureText}" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <TextBlock Text="{Binding ResultingAmountOwedText, StringFormat='Saldo resultante: {0}'}" />
-
-                        <UniformGrid Columns="2" Margin="0,8,0,0">
-                            <StackPanel Margin="0,0,8,0">
-                                <TextBlock Text="Recibo locatario" FontWeight="SemiBold" />
-                                <ContentPresenter Content="{Binding LocatarioLines}" ContentTemplate="{StaticResource Lines}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{x:Static desk:DeskTexts.LocatarioTotalLabel}" />
-                                    <TextBlock Text=": " />
-                                    <TextBlock Text="{Binding LocatarioTotalText}" />
-                                </StackPanel>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="Recibo propietario" FontWeight="SemiBold" />
-                                <ContentPresenter Content="{Binding PropietarioLines}" ContentTemplate="{StaticResource Lines}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{x:Static desk:DeskTexts.PropietarioTotalLabel}" />
-                                    <TextBlock Text=": " />
-                                    <TextBlock Text="{Binding PropietarioTotalText}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </UniformGrid>
-
-                        <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,8,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#FF8A4B00" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </GroupBox>
-
-                <TextBlock Text="{x:Static desk:DeskTexts.HandedAmountLabel}" TextWrapping="Wrap" Margin="0,8,0,2" />
-                <TextBox Width="200" HorizontalAlignment="Left"
-                         Text="{Binding HandedAmountText, UpdateSourceTrigger=LostFocus}" />
-
-                <TextBlock Text="{Binding InputProblem}" TextWrapping="Wrap" Foreground="#FFB00020" />
-                <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" Foreground="#FFB00020" />
-                <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" Foreground="#FFB00020" />
-                <TextBlock Text="{Binding CommitNotice}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#FFB00020" />
-
-                <Button Content="Continuar al resumen" HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0"
-                        Command="{Binding ContinueCommand}" />
-
-                <!-- The summary: the exact preview the commit will send. -->
-                <Border Tag="{Binding Summary}" Style="{StaticResource WhenSet}"
-                        BorderBrush="#FF1565C0" BorderThickness="2" Padding="8" Margin="0,8,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Resumen: revise antes de confirmar" FontWeight="SemiBold" />
-                        <TextBlock Text="{x:Static desk:DeskTexts.SummaryNote}" TextWrapping="Wrap" Margin="0,2,0,4" />
-                        <TextBlock Text="{Binding PeriodText, StringFormat='Período: {0}'}" />
-                        <TextBlock Text="{Binding ReceivedOnText, StringFormat='Fecha de cobro: {0}'}" />
-                        <TextBlock Text="{Binding SummaryHandedAmountText, StringFormat='Importe entregado: {0}'}" />
-                        <TextBlock Text="{Binding LedgerFigureText, StringFormat='Saldo del período: {0}'}" />
-                        <TextBlock Text="{Binding LocatarioTotalText, StringFormat='Total del recibo locatario: {0}'}" />
-                        <TextBlock Text="{Binding PropietarioTotalText, StringFormat='Total del recibo propietario: {0}'}" />
-                        <TextBlock Text="{Binding ResultingAmountOwedText, StringFormat='Saldo resultante: {0}'}" />
-                        <Button Content="Confirmar cobro" HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0"
-                                Command="{Binding CommitCommand}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- A stale or concurrent refusal: what changed since the confirmed summary. -->
-                <StackPanel Tag="{Binding StaleMessage}" Style="{StaticResource WhenSet}" Margin="0,8,0,0">
-                    <TextBlock Text="{Binding StaleMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#FF8A4B00" />
-                    <ItemsControl ItemsSource="{Binding Differences}">
+                    <ItemsControl ItemsSource="{Binding Lines}" Margin="0,10,0,0" TextElement.FontSize="14">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock>
-                                    <Run Text="{Binding What, Mode=OneWay}" />
-                                    <Run Text=": " />
-                                    <Run Text="{Binding Before, Mode=OneWay}" />
-                                    <Run Text=" → " />
-                                    <Run Text="{Binding After, Mode=OneWay}" />
-                                </TextBlock>
+                                <StackPanel>
+                                    <DockPanel Margin="0,5">
+                                        <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding AmountText}" Margin="12,0,0,0" />
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                    <Rectangle Height="1" Stroke="#FFC4C9D2" StrokeThickness="1" StrokeDashArray="4 3" SnapsToDevicePixels="True" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                                        <Setter TargetName="Amount" Property="Foreground" Value="#FFA01C15" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Border BorderThickness="0,2,0,0" BorderBrush="#FF1B2130" Padding="0,10,0,0" Margin="0,2,0,0">
+                        <DockPanel TextElement.FontWeight="Bold" TextElement.FontSize="16">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" />
+                            <TextBlock Text="Total" />
+                        </DockPanel>
+                    </Border>
+                    <Button Content="Imprimir este recibo" Style="{StaticResource Theme.SmallGhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                            Command="{Binding DataContext.PrintCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+            <!-- The owner's copy names the tenant and who receives the money (canvas "CajaRecibos"). -->
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Copy}" Value="{x:Static collection:ReciboCopy.Propietario}">
+                    <Setter TargetName="TenantLabel" Property="Text" Value="Locatario" />
+                    <Setter TargetName="LessorLabel" Property="Text" Value="Recibe" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- The page's margins, as every screen drawn to the 1536 x 785 canvas. -->
+    <Grid Margin="32,20,32,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- The title; the step bar beside it, except on the search, where it goes under the subtitle. -->
+        <StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Caja" Style="{StaticResource Theme.Title}" VerticalAlignment="Center" />
+                <ContentControl Template="{StaticResource StepBar}" Margin="28,0,0,0" VerticalAlignment="Center">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Step}" Value="{x:Static desk:DeskStep.Account}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
+            </StackPanel>
+            <StackPanel Tag="{x:Static desk:DeskStep.Account}" Style="{StaticResource OnStep}">
+                <TextBlock Text="Busque la cuenta del inquilino que viene a pagar." Style="{StaticResource Theme.Subtitle}" />
+                <ContentControl Template="{StaticResource StepBar}" Margin="0,12,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ======================== 1. Cuenta ======================== -->
+        <Grid Grid.Row="1" Margin="0,12,0,0" Tag="{x:Static desk:DeskStep.Account}" Style="{StaticResource OnStep}">
+            <Grid DataContext="{Binding Picker}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource Theme.Card}" Padding="20,16">
+                    <StackPanel>
+                        <TextBlock Text="Buscar cuenta (inquilino, propietario, dirección o código)" Style="{StaticResource Theme.Label}" />
+                        <DockPanel>
+                            <Button Content="Buscar" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding SearchCommand}"
+                                    DockPanel.Dock="Right" Margin="12,0,0,0" />
+                            <Grid>
+                                <TextBox x:Name="SearchInput" Style="{StaticResource Theme.Input}" Padding="40,0,16,0"
+                                         Tag="Por ejemplo: fernandez o 4f2a91d3"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Viewbox Width="16" Height="16" Margin="17,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M4,11 A7,7 0 1 1 18,11 A7,7 0 1 1 4,11 Z M20,20 L16,16" Stroke="{DynamicResource Theme.Muted}"
+                                              StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                        </DockPanel>
+                        <TextBlock Text="No importan las mayúsculas ni las tildes: &quot;demaria&quot; encuentra &quot;Demaría&quot;." Style="{StaticResource FieldHint}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                    <Border Style="{StaticResource AlertBad}" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                        <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock Text="{Binding NoResultsMessage}" Style="{StaticResource Theme.Hint}" FontSize="15"
+                               Visibility="{Binding NoResultsMessage, Converter={StaticResource Set}}" />
+                    <TextBlock Text="{Binding ResultsText}" Style="{StaticResource Theme.Hint}"
+                               Visibility="{Binding ResultsText, Converter={StaticResource Set}}" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding IssuedText}" FontSize="14" FontWeight="SemiBold" Foreground="#FF2E7D32" Margin="0,8,0,0" />
-                <TextBlock Text="{Binding IssuedNotice}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#FF8A4B00" />
-                <views:ReciboView DataContext="{Binding Recibo}" Tag="{Binding}" Style="{StaticResource WhenSet}" />
+                <!-- The results, two to a row, scrolling inside the screen. -->
+                <ScrollViewer Grid.Row="2" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Results}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" VerticalAlignment="Top" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,0,16,12">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource Avatar}" Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding Initials}" Style="{StaticResource AvatarText}" />
+                                        </Border>
+                                        <Button x:Name="Choose" DockPanel.Dock="Right" Content="Elegir cuenta" Style="{StaticResource Theme.GhostButton}"
+                                                VerticalAlignment="Center" Margin="16,0,0,0"
+                                                Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Tenants}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+                                            <TextBlock Foreground="{DynamicResource Theme.Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                <Run Text="{Binding Units, Mode=OneWay}" /><Run Text=" · Código " /><Run Text="{Binding ShortId, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource AccountChips}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsReady}" Value="True">
+                                        <Setter TargetName="Choose" Property="Style" Value="{StaticResource Theme.PrimaryButton}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- ======================== 2. Datos del cobro ======================== -->
+        <Grid Grid.Row="1" Margin="0,12,0,0" Tag="{x:Static desk:DeskStep.Data}" Style="{StaticResource OnStep}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- The chosen account, as the search showed it, with the way back to the search. -->
+            <Border Style="{StaticResource Theme.Card}" Padding="22,14" DataContext="{Binding AccountCard}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource Avatar}" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding Initials}" Style="{StaticResource AvatarText}" />
+                    </Border>
+                    <Button DockPanel.Dock="Right" Content="Cambiar cuenta" Style="{StaticResource Theme.SmallGhostButton}" VerticalAlignment="Center"
+                            Margin="16,0,0,0" Command="{Binding DataContext.ChangeAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Tenants}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource Theme.Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,0">
+                            <Run Text="{Binding Units, Mode=OneWay}" /><Run Text=" · Propietario: " /><Run Text="{Binding Lessors, Mode=OneWay}" /><Run Text=" · Código " /><Run Text="{Binding ShortId, Mode=OneWay}" />
+                        </TextBlock>
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource AccountChips}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- What stops or changed the payment, above the form (canvas "CajaErrBloqueo", "CajaErrCambio"). -->
+            <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding ReadinessBlock, Converter={StaticResource Set}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Elegir otra cuenta" Style="{StaticResource Theme.SmallGhostButton}" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Command="{Binding ChangeAccountCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="No se puede cobrar esta cuenta" Style="{StaticResource AlertTitle}" />
+                            <TextBlock Text="{Binding ReadinessBlock}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding StaleMessage, Converter={StaticResource Set}}">
+                    <StackPanel>
+                        <TextBlock Text="La cuenta cambió y no se registró nada" Style="{StaticResource AlertTitle}" />
+                        <TextBlock Text="{Binding StaleMessage}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding CommitNotice, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding CommitNotice}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <ItemsControl ItemsSource="{Binding Warnings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource AlertWarn}">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
+
+            <!-- The form at the left, 580 wide; the balances over the two draft recibos at the right (caja.css ".split"). -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="580" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <Border Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,0,0,12"
+                                Visibility="{Binding Differences.Count, Converter={StaticResource Set}}">
+                            <StackPanel>
+                                <TextBlock Text="Qué cambió" Style="{StaticResource Theme.CardTitle}" />
+                                <ItemsControl ItemsSource="{Binding Differences}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,2" FontSize="14">
+                                                <Run Text="{Binding What, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Before, Mode=OneWay}" /><Run Text=" → " /><Run Text="{Binding After, Mode=OneWay}" FontWeight="Bold" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Theme.Card}" Padding="20,16">
+                            <StackPanel>
+                                <TextBlock Text="Datos del cobro" Style="{StaticResource Theme.CardTitle}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Período (opcional)" Style="{StaticResource Theme.Label}" />
+                                        <TextBox Style="{StaticResource Theme.Input}" Tag="{Binding PeriodPlaceholder}"
+                                                 Text="{Binding NamedPeriodText, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Text="Vacío: se cobra el más viejo que se debe." Style="{StaticResource FieldHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Fecha de cobro (vacío = hoy)" Style="{StaticResource Theme.Label}" />
+                                        <TextBox Style="{StaticResource Theme.Input}" Tag="{Binding ReceivedOnPlaceholder}"
+                                                 Text="{Binding ReceivedOnInputText, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Text="{x:Static desk:DeskTexts.ReceivedOnHint}" Style="{StaticResource FieldHint}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Tasa municipal" Style="{StaticResource Theme.Label}" />
+                                        <Grid>
+                                            <TextBox Style="{StaticResource MoneyInput}" Tag="0" Text="{Binding TasaMunicipalText, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource MoneyPrefix}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Seguro" Style="{StaticResource Theme.Label}" />
+                                        <Grid>
+                                            <TextBox Style="{StaticResource MoneyInput}" Tag="0" Text="{Binding SeguroText, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource MoneyPrefix}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Otros conceptos" Style="{StaticResource Theme.Label}" />
+                                        <Grid>
+                                            <TextBox Style="{StaticResource MoneyInput}" Tag="0" Text="{Binding OtrosConceptosText, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource MoneyPrefix}" />
+                                        </Grid>
+                                        <TextBlock Text="Puede ser negativo si resta." Style="{StaticResource FieldHint}" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding InputProblem}" Style="{StaticResource Theme.ErrorText}" Margin="0,8,0,0"
+                                           Visibility="{Binding InputProblem, Converter={StaticResource Set}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- The handed amount, highlighted (the canvas's ".card-hl"): typed by the operator, never filled in. -->
+                        <Border Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,12,0,0" BorderBrush="{DynamicResource Theme.Focus}" BorderThickness="2">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static desk:DeskTexts.HandedAmountLabel}" Style="{StaticResource Theme.Label}" FontSize="14" TextWrapping="Wrap" />
+                                <Grid>
+                                    <TextBox Style="{StaticResource Theme.Input}" Height="58" FontSize="24" FontWeight="Bold" Padding="44,0,16,0"
+                                             Text="{Binding HandedAmountText, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Text="$" Margin="20,0,0,0" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                               Foreground="{DynamicResource Theme.Muted}" IsHitTestVisible="False" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource FieldHint}"
+                                           Text="Escríbalo usted: el sistema no lo completa. La tasa municipal, el seguro y otros conceptos van solo en el recibo." />
+                                <TextBlock Text="{Binding RefusalMessage}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                           Visibility="{Binding RefusalMessage, Converter={StaticResource Set}}" />
+                                <DockPanel Margin="0,12,0,0">
+                                    <Button DockPanel.Dock="Right" Content="Continuar al resumen" Style="{StaticResource LargePrimary}" Command="{Binding ContinueCommand}" />
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="{Binding AmountCheckText, Converter={StaticResource Set}}">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource Theme.Chip}">
+                                                <Setter Property="Tag" Value="bad" />
+                                                <Setter Property="Margin" Value="0" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AmountMatches}" Value="True">
+                                                        <Setter Property="Tag" Value="ok" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding AmountCheckText}" TextWrapping="Wrap" />
+                                    </Border>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid Grid.Column="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.ColumnSpan="3" Style="{StaticResource Theme.Card}" Padding="24,12">
+                            <StackPanel>
+                                <DockPanel Margin="0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PreviousAmountOwedText}" Style="{StaticResource KvValue}" />
+                                    <TextBlock Text="Saldo anterior de la cuenta" Style="{StaticResource KvLabel}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding LedgerFigureText}" Style="{StaticResource KvValue}" FontSize="20" />
+                                    <TextBlock Text="{x:Static desk:DeskTexts.LedgerFigureLabel}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Border Height="1" Background="{DynamicResource Theme.Line}" Margin="0,2" />
+                                <DockPanel Margin="0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ResultingAmountOwedText}" Style="{StaticResource KvValue}" />
+                                    <TextBlock Text="Saldo resultante" Style="{StaticResource KvLabel}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Theme.Hint}" Visibility="{Binding Preview, Converter={StaticResource Set}}">
+                                    <Run Text="Período " /><Run Text="{Binding PeriodText, Mode=OneWay}" /><Run Text=" · cobrado el " /><Run Text="{Binding ReceivedOnText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource Theme.Card}" Padding="18,14" Margin="0,12,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="Borrador" Style="{StaticResource Theme.Hint}" VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource Tag}"><TextBlock Text="RECIBO LOCATARIO" /></Border>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding LocatarioLines}" ItemTemplate="{StaticResource Line}" TextElement.FontSize="14" />
+                                <Border Style="{StaticResource Total}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LocatarioTotalText}" Margin="12,0,0,0" />
+                                        <TextBlock Text="{x:Static desk:DeskTexts.LocatarioTotalLabel}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Theme.Card}" Padding="18,14" Margin="0,12,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="Borrador" Style="{StaticResource Theme.Hint}" VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource Tag}"><TextBlock Text="RECIBO PROPIETARIO" /></Border>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding PropietarioLines}" ItemTemplate="{StaticResource Line}" TextElement.FontSize="14" />
+                                <Border Style="{StaticResource Total}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PropietarioTotalText}" Margin="12,0,0,0" />
+                                        <TextBlock Text="{x:Static desk:DeskTexts.PropietarioTotalLabel}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ======================== 3. Confirmar ======================== -->
+        <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Tag="{x:Static desk:DeskStep.Confirm}" Style="{StaticResource OnStep}">
+            <Border Style="{StaticResource Theme.Card}" Padding="24,18" MaxWidth="980" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Volver y corregir" Style="{StaticResource Theme.SmallGhostButton}" VerticalAlignment="Center"
+                                Command="{Binding BackToDataCommand}" />
+                        <TextBlock Text="Resumen: revise antes de confirmar" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="160" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Cuenta" Style="{StaticResource Theme.Label}" />
+                            <TextBlock Text="{Binding Account.Tenants}" FontWeight="Bold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Account.Units}" Foreground="{DynamicResource Theme.Muted}" FontSize="14" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Período" Style="{StaticResource Theme.Label}" />
+                            <TextBlock Text="{Binding PeriodText}" FontWeight="Bold" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Fecha de cobro" Style="{StaticResource Theme.Label}" />
+                            <TextBlock Text="{Binding ReceivedOnText}" FontWeight="Bold" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource Theme.Line}" Margin="0,14" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Border Style="{StaticResource Tag}" Margin="0,0,0,6"><TextBlock Text="RECIBO LOCATARIO" /></Border>
+                            <ItemsControl ItemsSource="{Binding LocatarioLines}" ItemTemplate="{StaticResource Line}" TextElement.FontSize="14" />
+                            <Border Style="{StaticResource Total}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding LocatarioTotalText}" Margin="12,0,0,0" />
+                                    <TextBlock Text="{x:Static desk:DeskTexts.LocatarioTotalLabel}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <Border Style="{StaticResource Tag}" Margin="0,0,0,6"><TextBlock Text="RECIBO PROPIETARIO" /></Border>
+                            <ItemsControl ItemsSource="{Binding PropietarioLines}" ItemTemplate="{StaticResource Line}" TextElement.FontSize="14" />
+                            <Border Style="{StaticResource Total}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PropietarioTotalText}" Margin="12,0,0,0" />
+                                    <TextBlock Text="{x:Static desk:DeskTexts.PropietarioTotalLabel}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource Theme.Line}" Margin="0,14" />
+
+                    <StackPanel Width="520" HorizontalAlignment="Left">
+                        <DockPanel Margin="0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PreviousAmountOwedText}" Style="{StaticResource KvValue}" />
+                            <TextBlock Text="Saldo anterior de la cuenta" Style="{StaticResource KvLabel}" />
+                        </DockPanel>
+                        <DockPanel Margin="0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding LedgerFigureText}" Style="{StaticResource KvValue}" FontSize="20" />
+                            <TextBlock Text="{x:Static desk:DeskTexts.LedgerFigureLabel}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Margin="0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding SummaryHandedAmountText}" Style="{StaticResource KvValue}" />
+                            <TextBlock Text="Importe entregado por el inquilino" Style="{StaticResource KvLabel}" />
+                        </DockPanel>
+                        <DockPanel Margin="0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ResultingAmountOwedText}" Style="{StaticResource KvValue}" />
+                            <TextBlock Text="Saldo resultante (alquiler, cuota, recargo y diferencia de ajuste)" Style="{StaticResource KvLabel}" />
+                        </DockPanel>
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource AlertWarn}">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource AlertInfo}" Margin="0,4,0,8">
+                        <TextBlock Text="{x:Static desk:DeskTexts.SummaryNote}" TextWrapping="Wrap" />
+                    </Border>
+                    <Border Style="{StaticResource AlertBad}" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                        <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Volver" Style="{StaticResource LargeGhost}" Command="{Binding BackToDataCommand}" Margin="0,0,12,0" />
+                        <Button Content="Confirmar cobro" Style="{StaticResource LargePrimary}" Command="{Binding CommitCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </ScrollViewer>
+
+        <!-- ======================== 4. Recibos ======================== -->
+        <Grid Grid.Row="1" Margin="0,12,0,0" Tag="{x:Static desk:DeskStep.Receipts}" Style="{StaticResource OnStep}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+                <!-- Issued and read back: both numbers, print, or the next account. -->
+                <Border Style="{StaticResource AlertOk}" Padding="20,14" Visibility="{Binding Recibo, Converter={StaticResource Set}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Imprimir los dos recibos" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding Recibo.PrintBothCommand}" Margin="0,0,12,0" />
+                            <Button Content="Cobrar otra cuenta" Style="{StaticResource Theme.GhostButton}" Command="{Binding ChangeAccountCommand}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Cobro registrado" Style="{StaticResource AlertTitle}" />
+                            <TextBlock Text="{Binding IssuedText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource AlertInfo}" Visibility="{Binding Recibo.PrintMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Recibo.PrintMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <Border Style="{StaticResource AlertBad}" Visibility="{Binding Recibo.Runner.ErrorMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Recibo.Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+                <Border Style="{StaticResource AlertInfo}" Visibility="{Binding Recibo, Converter={StaticResource Set}}">
+                    <TextBlock TextWrapping="Wrap"
+                               Text="No se imprimió nada. Imprima ahora o, más tarde, busque el recibo por su número en Cobros recientes. Cada hoja sale con ORIGINAL y DUPLICADO." />
+                </Border>
+
+                <!-- Issued, but the recibos could not be read back (canvas "CajaErrRecibos"): never charge again. -->
+                <Border Style="{StaticResource AlertBad}" Padding="20,14" Visibility="{Binding IssuedNotice, Converter={StaticResource Set}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Cobrar otra cuenta" Style="{StaticResource Theme.GhostButton}" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Command="{Binding ChangeAccountCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="El cobro quedó registrado, pero no se pudieron mostrar los recibos" Style="{StaticResource AlertTitle}" />
+                            <TextBlock Text="{Binding IssuedNotice}" TextWrapping="Wrap" />
+                            <Border Style="{StaticResource Theme.Chip}" Tag="bad" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                <TextBlock Text="No vuelva a cobrar" />
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- The two recibos as sheets of paper, side by side. -->
+            <ScrollViewer Grid.Row="1" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl DataContext="{Binding Recibo}" ItemsSource="{Binding Copies}" ItemTemplate="{StaticResource Paper}" Margin="0,0,-16,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" VerticalAlignment="Top" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

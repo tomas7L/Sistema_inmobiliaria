@@ -174,6 +174,24 @@ public class CashDeskStepsTests
         Assert.Equal("MP", desk.AccountInitials);
     }
 
+    /// <summary>Step two's card reads the chosen account as the search's card does: status, readiness, owner and code.</summary>
+    [Fact]
+    public async Task TheChosenAccountsCard_ReadsAsTheSearchResult()
+    {
+        var kit = new CashDeskTestKit();
+        var desk = kit.Build();
+        Assert.Null(desk.AccountCard);
+
+        var account = Account();
+        await desk.ChooseAccountAsync(account);
+
+        var card = desk.AccountCard!;
+        Assert.Same(account, card.Listing);
+        Assert.Equal(
+            ("Vigente", Inmobiliaria.Domain.Leasing.ContractStatus.Active, "Gomez, Juan", "1a2b3c4d", "MP"),
+            (card.StatusText, card.Status, card.Lessors, card.ShortId, card.Initials));
+    }
+
     [Theory]
     [InlineData("Fernández, Lucía", "LF")]
     [InlineData("Fernández, Lucía; Paz, Juan", "LF")]
@@ -183,6 +201,95 @@ public class CashDeskStepsTests
     public void Initials_AreTheFirstTenantsFirstNameThenSurname(string tenants, string initials)
     {
         Assert.Equal(initials, DeskTexts.Initials(tenants));
+    }
+
+    /// <summary>The canvas's text fields: the period as month and year, the received date as a day; empty means automatic.</summary>
+    [Fact]
+    public async Task ThePeriodAndTheReceivedDate_AreTyped_AndEmptyMeansAutomatic()
+    {
+        var kit = new CashDeskTestKit();
+        var desk = await kit.ChosenAsync();
+
+        desk.NamedPeriodText = "12/2025";
+        await desk.PreviewInFlight;
+        desk.ReceivedOnInputText = "14/1/2026";
+        await desk.PreviewInFlight;
+        Assert.Equal(new DateOnly(2025, 12, 1), kit.PreviewRequests[^1].NamedPeriod);
+        Assert.Equal(new DateOnly(2026, 1, 14), kit.PreviewRequests[^1].ReceivedOn);
+        Assert.Null(desk.InputProblem);
+
+        desk.NamedPeriodText = "";
+        await desk.PreviewInFlight;
+        desk.ReceivedOnInputText = " ";
+        await desk.PreviewInFlight;
+        Assert.Null(kit.PreviewRequests[^1].NamedPeriod);
+        Assert.Null(kit.PreviewRequests[^1].ReceivedOn);
+    }
+
+    [Theory]
+    [InlineData("13/2025", "", "El período no es válido: escríbalo como mes y año, por ejemplo 11/2026.")]
+    [InlineData("noviembre", "", "El período no es válido: escríbalo como mes y año, por ejemplo 11/2026.")]
+    [InlineData("", "32/01/2026", "La fecha de cobro no es válida: escríbala como día, mes y año, por ejemplo 05/11/2026.")]
+    public async Task AnInvalidPeriodOrDate_IsNamed_AndNothingIsPreviewed(string period, string received, string problem)
+    {
+        var kit = new CashDeskTestKit();
+        var desk = await kit.ChosenAsync();
+        var previews = kit.PreviewRequests.Count;
+
+        desk.NamedPeriodText = period;
+        desk.ReceivedOnInputText = received;
+        await desk.PreviewInFlight;
+
+        Assert.Equal(problem, desk.InputProblem);
+        Assert.Equal(previews, kit.PreviewRequests.Count);
+        Assert.Null(desk.Preview);
+    }
+
+    [Fact]
+    public async Task ChoosingAnotherAccount_ClearsTheTypedPeriodAndDate()
+    {
+        var kit = new CashDeskTestKit();
+        var desk = await kit.ChosenAsync();
+        desk.NamedPeriodText = "12/2025";
+        desk.ReceivedOnInputText = "14/01/2026";
+        await desk.PreviewInFlight;
+
+        await desk.ChooseAccountAsync(Account());
+
+        Assert.Equal((string.Empty, string.Empty), (desk.NamedPeriodText, desk.ReceivedOnInputText));
+        Assert.Null(kit.PreviewRequests[^1].NamedPeriod);
+    }
+
+    /// <summary>The empty fields say what they will take: the period the preview chose, and today.</summary>
+    [Fact]
+    public async Task TheEmptyFields_SayWhatTheyWillTake()
+    {
+        var kit = new CashDeskTestKit();
+        var desk = await kit.ChosenAsync();
+
+        Assert.Equal("Automático: 01/2026", desk.PeriodPlaceholder);
+        Assert.Equal("15/01/2026", desk.ReceivedOnPlaceholder);
+        Assert.Equal(
+            $"Vacío: se toma el día de hoy. Se puede poner una fecha de hasta {CollectionRules.BackDateBoundDays} días atrás.",
+            DeskTexts.ReceivedOnHint);
+    }
+
+    [Fact]
+    public void ASearchResult_ShowsItsInitials()
+    {
+        Assert.Equal("MP", new AccountRow(Account()).Initials);
+    }
+
+    [Fact]
+    public void ADeductedLine_IsMarkedNegative()
+    {
+        var lines = Recibos.ReciboLineView.Of(
+        [
+            new ReciboLine(ReciboLineKind.Rent, 1, 420_000m),
+            new ReciboLine(ReciboLineKind.HonorariosAdministracion, 2, -33_600m),
+        ]);
+
+        Assert.Equal([false, true], lines.Select(l => l.IsNegative));
     }
 
     [Fact]

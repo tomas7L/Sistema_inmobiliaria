@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Inmobiliaria.Domain.Accounts;
@@ -72,6 +73,8 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     private bool _resettingInputs;
     private bool _committing;
     private bool _inputsChangedDuringCommit;
+    private string? _periodProblem;
+    private string? _receivedOnProblem;
 
     public CashDeskViewModel(
         ICollectionDesk desk,
@@ -129,6 +132,9 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         : Summary is not null ? DeskStep.Confirm
         : DeskStep.Data;
 
+    /// <summary>The chosen account as the search's card reads it, for step two's header; null with no account.</summary>
+    public AccountRow? AccountCard => Account is { } account ? new AccountRow(account) : null;
+
     /// <summary>The chosen account's two letters for its avatar.</summary>
     public string AccountInitials => Account is { } account ? DeskTexts.Initials(account.Tenants) : string.Empty;
 
@@ -158,7 +164,7 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     private DeskState _state = DeskState.NoAccount;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Step), nameof(AccountInitials))]
+    [NotifyPropertyChangedFor(nameof(Step), nameof(AccountInitials), nameof(AccountCard))]
     private AccountListing? _account;
 
     /// <summary>True after "Cambiar cuenta" until an account is chosen.</summary>
@@ -175,6 +181,14 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     /// <summary>A received date the operator typed; null means the agency's today (D21).</summary>
     [ObservableProperty]
     private DateTime? _receivedOnInput;
+
+    /// <summary>The period as typed, "11/2026"; empty for the domain's default. Sets <see cref="NamedPeriod"/>.</summary>
+    [ObservableProperty]
+    private string _namedPeriodText = string.Empty;
+
+    /// <summary>The received date as typed, "05/11/2026"; empty for today. Sets <see cref="ReceivedOnInput"/>.</summary>
+    [ObservableProperty]
+    private string _receivedOnInputText = string.Empty;
 
     [ObservableProperty]
     private string _tasaMunicipalText = string.Empty;
@@ -239,6 +253,12 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         ? CollectionRefusal.CutoverNotSet.OperatorText()
         : null;
 
+    /// <summary>What an empty period takes: the one the preview chose ("Automático: 11/2026").</summary>
+    public string PeriodPlaceholder => Preview?.Period is { } period ? "Automático: " + Formats.Period(period) : "Automático";
+
+    /// <summary>What an empty received date takes: today.</summary>
+    public string ReceivedOnPlaceholder => Formats.Date(_clock.Today);
+
     public string PeriodText => Preview?.Period is { } period ? Formats.Period(period) : string.Empty;
 
     public string ReceivedOnText => Preview is { } p ? Formats.Date(p.ReceivedOn) : string.Empty;
@@ -296,6 +316,10 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         _resettingInputs = true;
         NamedPeriod = null;
         ReceivedOnInput = null;
+        NamedPeriodText = string.Empty;
+        ReceivedOnInputText = string.Empty;
+        _periodProblem = null;
+        _receivedOnProblem = null;
         TasaMunicipalText = string.Empty;
         SeguroText = string.Empty;
         OtrosConceptosText = string.Empty;
@@ -333,6 +357,60 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
     }
 
     partial void OnNamedPeriodChanged(DateTime? value) => OnInputChanged();
+
+    partial void OnNamedPeriodTextChanged(string value)
+    {
+        if (_resettingInputs)
+        {
+            return;
+        }
+
+        var parsed = TryParseTyped(value, ["M/yyyy", "MM/yyyy"], out var period);
+        _periodProblem = parsed ? null : DeskTexts.InvalidPeriod;
+        SetTyped(parsed, period, () => NamedPeriod, v => NamedPeriod = v);
+    }
+
+    partial void OnReceivedOnInputTextChanged(string value)
+    {
+        if (_resettingInputs)
+        {
+            return;
+        }
+
+        var parsed = TryParseTyped(value, ["d/M/yyyy", "dd/MM/yyyy"], out var date);
+        _receivedOnProblem = parsed ? null : DeskTexts.InvalidReceivedOn;
+        SetTyped(parsed, date, () => ReceivedOnInput, v => ReceivedOnInput = v);
+    }
+
+    /// <summary>Empty is valid and means null; otherwise one of the formats, read in the agency's culture.</summary>
+    private static bool TryParseTyped(string text, string[] formats, out DateTime? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (DateTime.TryParseExact(text.Trim(), formats, Formats.Agency, DateTimeStyles.None, out var parsed))
+        {
+            value = parsed;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>A valid text sets the value; a value that did not change, or an invalid text, still asks for a preview.</summary>
+    private void SetTyped(bool parsed, DateTime? value, Func<DateTime?> current, Action<DateTime?> set)
+    {
+        if (parsed && current() != value)
+        {
+            set(value);
+            return;
+        }
+
+        OnInputChanged();
+    }
 
     partial void OnReceivedOnInputChanged(DateTime? value) => OnInputChanged();
 
@@ -390,7 +468,7 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
                  {
                      nameof(PeriodText), nameof(ReceivedOnText), nameof(PreviousAmountOwedText), nameof(LedgerFigureText),
                      nameof(ResultingAmountOwedText), nameof(LocatarioLines), nameof(PropietarioLines),
-                     nameof(LocatarioTotalText), nameof(PropietarioTotalText),
+                     nameof(LocatarioTotalText), nameof(PropietarioTotalText), nameof(PeriodPlaceholder),
                  })
         {
             OnPropertyChanged(name);
@@ -489,7 +567,15 @@ public sealed partial class CashDeskViewModel : ObservableObject, IPendingWork
         request = null!;
         problem = null;
 
-        if (!Formats.TryParseMoney(TasaMunicipalText, out var tasa))
+        if (_periodProblem is not null)
+        {
+            problem = _periodProblem;
+        }
+        else if (_receivedOnProblem is not null)
+        {
+            problem = _receivedOnProblem;
+        }
+        else if (!Formats.TryParseMoney(TasaMunicipalText, out var tasa))
         {
             problem = "La tasa municipal no es un importe válido.";
         }
