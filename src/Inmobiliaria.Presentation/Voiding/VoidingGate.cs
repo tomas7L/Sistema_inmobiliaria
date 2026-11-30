@@ -4,7 +4,8 @@ using Inmobiliaria.Domain.Collection;
 namespace Inmobiliaria.Presentation.Voiding;
 
 /// <summary>Whether the screen offers a voiding, and why not when it does not.</summary>
-public sealed record VoidingGateResult(bool Offered, string? Explanation);
+/// <param name="Note">When offered, who may void it (canvas "CajaAnular"); null when withheld.</param>
+public sealed record VoidingGateResult(bool Offered, string? Explanation, string? Note = null);
 
 /// <summary>
 /// The voiding screen's pre-gate (spec Requirement 16, Decision 28, design section 8): the age of the pair and
@@ -32,7 +33,8 @@ public static class VoidingGate
             return Withheld(VoidingRefusal.AdminOnly);
         }
 
-        return new VoidingGateResult(true, null);
+        return new VoidingGateResult(
+            true, null, age > CollectionRules.VoidingFreeWindowDays ? VoidingTexts.AdminOnlyNote : VoidingTexts.AnyUserNote);
     }
 
     private static VoidingGateResult Withheld(VoidingRefusal refusal) => new(false, refusal.OperatorText());

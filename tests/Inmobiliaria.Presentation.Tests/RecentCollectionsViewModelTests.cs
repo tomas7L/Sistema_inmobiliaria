@@ -98,9 +98,32 @@ public class RecentCollectionsViewModelTests
         Assert.Equal(3, recent.Shown.Count);
     }
 
+    /// <summary>
+    /// Tomás, 2026-11-30: at the counter the name is what is known, not the number. The search filters by tenant too, as the
+    /// canvas does, without minding accents or capitals.
+    /// </summary>
+    [Theory]
+    [InlineData("maria", 1)]
+    [InlineData("PÉREZ", 1)]
+    [InlineData("gomez, lu", 1)]
+    [InlineData("ruiz", 0)]
+    public async Task TypingAName_FiltersTheListByTenant(string typed, int shown)
+    {
+        RecentCollection Named(long number, string tenant) => Entry(number, false) with { Tenant = tenant };
+        var reader = new FakeReciboReader { Recent = [Named(31001, "Pérez, María"), Named(31003, "Gómez, Luis")] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+
+        recent.NumberText = typed;
+
+        Assert.Equal(shown, recent.Shown.Count);
+        Assert.Equal(
+            shown == 0 ? "Entre los 50 más recientes no hay ningún cobro de \"ruiz\". Para uno anterior, búsquelo por número de recibo." : null,
+            recent.ListMessage);
+    }
+
     [Theory]
     [InlineData("999", "Entre los 50 más recientes no hay ningún recibo con el número 999. Presione Enter para buscarlo entre los anteriores.")]
-    [InlineData("abc", "Escriba el número de uno de los dos recibos.")]
     public async Task AFilterThatMatchesNothing_SaysWhatToDo(string typed, string message)
     {
         var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
@@ -132,6 +155,23 @@ public class RecentCollectionsViewModelTests
         recent.NumberText = "3100";
         Assert.Null(recent.FindMessage);
         Assert.Single(recent.Shown);
+    }
+
+    /// <summary>Seen live (2026-11-30): Enter on a name said "Escriba el número…"; the filter has already answered for a name.</summary>
+    [Fact]
+    public async Task EnterOnAName_LeavesTheFilterAsTheAnswer()
+    {
+        var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+        recent.NumberText = "ruiz";
+        var listMessage = recent.ListMessage;
+
+        await recent.FindCommand.ExecuteAsync(null);
+
+        Assert.Null(recent.FindMessage);
+        Assert.Equal(listMessage, recent.ListMessage);
+        Assert.Null(recent.Recibo);
     }
 
     [Fact]

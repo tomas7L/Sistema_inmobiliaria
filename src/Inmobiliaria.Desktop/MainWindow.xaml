@@ -276,7 +276,7 @@
 
             <views:VoidingView x:Name="VoidingViewScreen">
                 <views:VoidingView.Style>
-                    <Style TargetType="views:VoidingView">
+                    <Style TargetType="views:VoidingView" BasedOn="{StaticResource Theme.Page}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
@@ -473,6 +473,10 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
                                      Value="{x:Static shell:NavigationTarget.RecentCollections}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SelectedItem.Target, ElementName=NavigationList}"
+                                     Value="{x:Static shell:NavigationTarget.Voiding}">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         </Style.Triggers>

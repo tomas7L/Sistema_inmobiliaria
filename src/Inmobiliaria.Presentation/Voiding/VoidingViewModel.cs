@@ -24,6 +24,7 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
     private readonly IAgencyClock _clock;
     private readonly UserRole _role;
     private readonly ReciboPrinting? _printing;
+    private readonly Action? _openRecent;
     private bool _voiding;
 
     // Bumped whenever another pair is looked up or opened: a preview still in flight for the previous pair is
@@ -31,7 +32,12 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
     private int _pairVersion;
 
     public VoidingViewModel(
-        ICollectionDesk desk, IReciboReader reader, IAgencyClock clock, UserRole role, ReciboPrinting? printing = null)
+        ICollectionDesk desk,
+        IReciboReader reader,
+        IAgencyClock clock,
+        UserRole role,
+        ReciboPrinting? printing = null,
+        Action? openRecent = null)
     {
         ArgumentNullException.ThrowIfNull(desk);
         ArgumentNullException.ThrowIfNull(reader);
@@ -42,6 +48,16 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
         _clock = clock;
         _role = role;
         _printing = printing;
+        _openRecent = openRecent;
+        BackFromPreviewCommand = new RelayCommand(() => VoidPreview = null, () => VoidPreview is not null && !_voiding);
+        StartOverCommand = new RelayCommand(StartOver, () => !_voiding && !Runner.IsBusy);
+        LeaveCommand = new RelayCommand(
+            () =>
+            {
+                StartOver();
+                _openRecent?.Invoke();
+            },
+            () => _openRecent is not null && !_voiding && !Runner.IsBusy);
         FindCommand = new AsyncRelayCommand(FindAsync, () => !Runner.IsBusy && !_voiding);
         PreviewCommand = new AsyncRelayCommand(PreviewAsync, CanPreview);
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, CanConfirm);
@@ -62,6 +78,24 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
 
     public IAsyncRelayCommand ConfirmCommand { get; }
 
+    /// <summary>"Volver" from the review: withdraws it and keeps the reason.</summary>
+    public IRelayCommand BackFromPreviewCommand { get; }
+
+    /// <summary>"Anular otro cobro": the empty search again.</summary>
+    public IRelayCommand StartOverCommand { get; }
+
+    /// <summary>"Cancelar" and "Volver a Cobros recientes": the empty search, and Cobros recientes on screen.</summary>
+    public IRelayCommand LeaveCommand { get; }
+
+    /// <summary>A voiding under review.</summary>
+    public bool IsPreviewing => VoidPreview is not null;
+
+    /// <summary>The pair was voided by this screen.</summary>
+    public bool IsDone => DoneMessage is not null;
+
+    /// <summary>A pair found that cannot be voided; not once this screen has voided it, which says so instead.</summary>
+    public bool IsBlocked => Gate is { Offered: false } && !IsDone;
+
     [ObservableProperty]
     private string _numberText = string.Empty;
 
@@ -72,6 +106,7 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
     private ReciboViewModel? _recibo;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBlocked))]
     private VoidingGateResult? _gate;
 
     [ObservableProperty]
@@ -87,16 +122,23 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
     private string? _staleMessage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDone), nameof(IsBlocked))]
     private string? _doneMessage;
 
     /// <summary>Each reversal the voiding writes, with its signed amount.</summary>
-    public IReadOnlyList<string> Corrections =>
-        VoidPreview?.Corrections.Select(c => "Corrección: " + Formats.Money(c.Amount)).ToList() ?? [];
+    /// <summary>
+    /// Each reversing movement, named by what it reverses, with its amount; a negative one in red. The planner writes the
+    /// payment's reversal first and the recargo charged with it second, when there is one (<c>VoidingPlanner.Plan</c>).
+    /// </summary>
+    public IReadOnlyList<ReciboLineView> CorrectionLines => VoidPreview is { } p
+        ? p.Corrections.Select((c, i) => new ReciboLineView(
+            i == 0 ? VoidingTexts.PaymentReversed(p.Period) : VoidingTexts.RecargoReversed, Formats.Money(c.Amount), c.Amount < 0)).ToList()
+        : [];
 
     public string ResultingAmountOwedText => VoidPreview is { } p ? Formats.Money(p.ResultingAmountOwed) : string.Empty;
 
     public string AnnulmentsText => VoidPreview is { Annulments.Count: > 0 } p
-        ? "Se anularán los recibos " + string.Join(" y ", p.Annulments.Select(a => $"N° {a.ReciboNumber}")) + "."
+        ? "Se anularán los recibos " + string.Join(" y ", p.Annulments.Select(a => $"N° {a.ReciboNumber}")) + ". La cuenta vuelve a deber el período."
         : string.Empty;
 
     /// <summary>Opens the pair of a collection chosen in the recent list.</summary>
@@ -122,7 +164,8 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
 
     partial void OnVoidPreviewChanged(VoidingPreview? value)
     {
-        OnPropertyChanged(nameof(Corrections));
+        OnPropertyChanged(nameof(CorrectionLines));
+        OnPropertyChanged(nameof(IsPreviewing));
         OnPropertyChanged(nameof(ResultingAmountOwedText));
         OnPropertyChanged(nameof(AnnulmentsText));
         RefreshCommands();
@@ -276,8 +319,20 @@ public sealed partial class VoidingViewModel : ObservableObject, IPendingWork
         }
     }
 
+    private void StartOver()
+    {
+        Show(null);
+        NumberText = string.Empty;
+        ReasonText = string.Empty;
+        FindMessage = null;
+        DoneMessage = null;
+    }
+
     private void RefreshCommands()
     {
+        BackFromPreviewCommand.NotifyCanExecuteChanged();
+        StartOverCommand.NotifyCanExecuteChanged();
+        LeaveCommand.NotifyCanExecuteChanged();
         FindCommand.NotifyCanExecuteChanged();
         PreviewCommand.NotifyCanExecuteChanged();
         ConfirmCommand.NotifyCanExecuteChanged();

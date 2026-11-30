@@ -67,9 +67,9 @@
         <!-- The number search: typing filters the list; Enter finds the number among all the recibos. -->
         <Border Grid.Row="1" Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,12,0,0" MaxWidth="920" HorizontalAlignment="Left" Width="920">
             <StackPanel>
-                <TextBlock Text="Buscar por número de recibo" Style="{StaticResource Theme.Label}" />
+                <TextBlock Text="Buscar por número de recibo o inquilino" Style="{StaticResource Theme.Label}" />
                 <Grid>
-                    <TextBox Style="{StaticResource Theme.Input}" Padding="40,0,16,0" Tag="Por ejemplo: 24302"
+                    <TextBox Style="{StaticResource Theme.Input}" Padding="40,0,16,0" Tag="Por ejemplo: 24302 o fernandez"
                              Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
@@ -82,7 +82,7 @@
                         </Canvas>
                     </Viewbox>
                 </Grid>
-                <TextBlock Text="Escriba el número de uno de los dos recibos. Enter lo busca también entre los anteriores." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
+                <TextBlock Text="El nombre busca entre los 50 más recientes, sin importar tildes ni mayúsculas. Un número con Enter se busca también entre los anteriores." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 

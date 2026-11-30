@@ -5,57 +5,299 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
              mc:Ignorable="d"
-             d:DesignHeight="600" d:DesignWidth="900">
+             d:DesignHeight="785" d:DesignWidth="1268">
+    <!--
+        Anular un cobro as the designer drew it (canvas "CajaAnular", "CajaAnularResumen", "CajaAnularBloqueo", "CajaAnulado",
+        1536 x 785): one column of cards, 920 wide, that changes with the voiding: the search; the pair found with who may void it
+        and the reason; or why it cannot be voided; the review; and the pair voided. Bound to VoidingViewModel; no logic here.
+    -->
     <UserControl.Resources>
-        <!-- Shown only when the bound value is not null; the view decides nothing else. -->
-        <Style x:Key="WhenSet" TargetType="FrameworkElement">
+        <views:SetToVisibleConverter x:Key="Set" />
+        <BooleanToVisibilityConverter x:Key="Shown" />
+        <views:UpperCaseConverter x:Key="Upper" />
+
+        <Style x:Key="AlertBase" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="AlertBad" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.BadBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Bad}" />
+        </Style>
+        <Style x:Key="AlertWarn" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.WarnBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Warn}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Warn}" />
+        </Style>
+        <Style x:Key="AlertOk" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.OkBack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Ok}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ok}" />
+        </Style>
+        <Style x:Key="AlertInfo" TargetType="Border" BasedOn="{StaticResource AlertBase}">
+            <Setter Property="Background" Value="{DynamicResource Theme.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Line}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+        </Style>
+        <Style x:Key="AlertTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="Tag" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Background" Value="{DynamicResource Theme.Surface2}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Theme.Ink2}" />
+            <Setter Property="TextElement.FontSize" Value="12" />
+            <Setter Property="TextElement.FontWeight" Value="Bold" />
+        </Style>
+
+        <Style x:Key="LargePrimary" TargetType="Button" BasedOn="{StaticResource Theme.PrimaryButton}">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Padding" Value="22,0" />
+        </Style>
+        <Style x:Key="LargeGhost" TargetType="Button" BasedOn="{StaticResource Theme.GhostButton}">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Padding" Value="22,0" />
+        </Style>
+        <!-- "Confirmar anulación": a primary button in the colour of what it undoes. -->
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource LargePrimary}">
+            <Setter Property="Background" Value="{DynamicResource Theme.Bad}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Bad}" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Theme.Bad}" />
+                    <Setter Property="Opacity" Value="0.9" />
+                </Trigger>
             </Style.Triggers>
         </Style>
-    </UserControl.Resources>
 
-    <ScrollViewer Margin="12" VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <TextBlock Text="Anular un cobro" FontSize="18" FontWeight="SemiBold" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <TextBlock Text="Número de cualquiera de los dos recibos: " VerticalAlignment="Center" />
-                <TextBox Width="120" Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Content="Buscar" Margin="4,0,0,0" Padding="10,2" Command="{Binding FindCommand}" />
+        <!-- A line of the review (the canvas's ".line"): label and amount over a dashed rule; a negative amount in red. -->
+        <DataTemplate x:Key="Line">
+            <StackPanel>
+                <DockPanel Margin="0,6">
+                    <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding AmountText}" Margin="12,0,0,0" />
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                </DockPanel>
+                <Rectangle Height="1" Stroke="{DynamicResource Theme.Line}" StrokeThickness="1" StrokeDashArray="4 3" SnapsToDevicePixels="True" />
             </StackPanel>
-            <TextBlock Text="{Binding FindMessage}" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding DoneMessage}" FontWeight="SemiBold" Foreground="#FF2E7D32" />
-            <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" Foreground="#FFB00020" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                    <Setter TargetName="Amount" Property="Foreground" Value="{DynamicResource Theme.Bad}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-            <views:ReciboView DataContext="{Binding Recibo}" Tag="{Binding}" Style="{StaticResource WhenSet}" />
-
-            <TextBlock Text="{Binding Gate.Explanation}" TextWrapping="Wrap" Foreground="#FF8A4B00" Margin="0,8,0,0" />
-
-            <StackPanel Tag="{Binding Recibo}" Style="{StaticResource WhenSet}" Margin="0,8,0,0">
-                <TextBlock Text="Motivo de la anulación" />
-                <TextBox Text="{Binding ReasonText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
-                         AcceptsReturn="True" MinHeight="48" />
-                <Button Content="Ver la anulación" HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0"
-                        Command="{Binding PreviewCommand}" />
-            </StackPanel>
-
-            <TextBlock Text="{Binding RefusalMessage}" TextWrapping="Wrap" Foreground="#FFB00020" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding StaleMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#FF8A4B00" />
-
-            <!-- The voiding preview: what will be reversed, confirmed explicitly. -->
-            <Border Tag="{Binding VoidPreview}" Style="{StaticResource WhenSet}"
-                    BorderBrush="#FFB00020" BorderThickness="2" Padding="8" Margin="0,8,0,0">
+        <!-- One recibo of the pair as a box: its copy, number and total. -->
+        <DataTemplate x:Key="ReciboBox">
+            <Border CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource Theme.Line}" Background="{DynamicResource Theme.Background}"
+                    Padding="18,14" Margin="0,0,18,0">
                 <StackPanel>
-                    <TextBlock Text="Revise antes de confirmar la anulación" FontWeight="SemiBold" />
-                    <ItemsControl ItemsSource="{Binding Corrections}" />
-                    <TextBlock Text="{Binding ResultingAmountOwedText, StringFormat='Saldo resultante: {0}'}" />
-                    <TextBlock Text="{Binding AnnulmentsText}" />
-                    <Button Content="Confirmar anulación" HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0"
-                            Command="{Binding ConfirmCommand}" />
+                    <Border Style="{StaticResource Tag}">
+                        <TextBlock><Run Text="RECIBO " /><Run Text="{Binding CopyName, Mode=OneWay, Converter={StaticResource Upper}}" /></TextBlock>
+                    </Border>
+                    <TextBlock Text="{Binding NumberText}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" />
+                    <TextBlock Foreground="{DynamicResource Theme.Muted}" FontSize="14"><Run Text="Total " /><Run Text="{Binding TotalText, Mode=OneWay}" /></TextBlock>
                 </StackPanel>
             </Border>
+        </DataTemplate>
+
+    </UserControl.Resources>
+
+    <!-- The page's margins, as every screen drawn to the 1536 x 785 canvas. -->
+    <Grid Margin="32,20,32,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Anular un cobro" Style="{StaticResource Theme.Title}" />
+            <TextBlock>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Theme.Subtitle}">
+                        <Setter Property="Text" Value="Anular cualquiera de los dos recibos anula los dos." />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPreviewing}" Value="True">
+                                <Setter Property="Text" Value="Revise antes de confirmar." />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
-    </ScrollViewer>
+
+        <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Width="920" HorizontalAlignment="Left">
+
+                <!-- The voiding done (canvas "CajaAnulado"). -->
+                <Border Style="{StaticResource AlertOk}" Padding="20,14" Margin="0,0,0,12" Visibility="{Binding IsDone, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding DoneMessage}" Style="{StaticResource AlertTitle}" />
+                        <TextBlock Text="Los dos recibos quedaron anulados." Visibility="{Binding Recibo, Converter={StaticResource Set}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- The search, with Buscar beside it. -->
+                <Border Padding="20,16" Margin="0,0,0,12">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Theme.Card}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPreviewing}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="Número de cualquiera de los dos recibos" Style="{StaticResource Theme.Label}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding FindCommand}" Margin="14,0,0,0" />
+                            <Grid>
+                                <TextBox Style="{StaticResource Theme.Input}" Padding="40,0,16,0" Tag="Por ejemplo: 24302"
+                                         Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Viewbox Width="16" Height="16" Margin="17,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M4,11 A7,7 0 1 1 18,11 A7,7 0 1 1 4,11 Z M20,20 L16,16" Stroke="{DynamicResource Theme.Muted}"
+                                              StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                        </DockPanel>
+                        <TextBlock Text="{Binding FindMessage}" Style="{StaticResource Theme.Hint}" FontSize="14" Margin="0,8,0,0"
+                                   Visibility="{Binding FindMessage, Converter={StaticResource Set}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource AlertBad}" Margin="0,0,0,12" Visibility="{Binding Runner.ErrorMessage, Converter={StaticResource Set}}">
+                    <TextBlock Text="{Binding Runner.ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+
+                <!-- The pair: who paid, for which period and when, and both recibos with their totals. -->
+                <Border Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,0,0,12" Visibility="{Binding Recibo, Converter={StaticResource Set}}">
+                    <StackPanel DataContext="{Binding Recibo}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Theme.Chip}" Tag="bad" VerticalAlignment="Center"
+                                    Visibility="{Binding IsAnnulled, Converter={StaticResource Shown}}">
+                                <TextBlock Text="ANULADO" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Copies[0].Tenant}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Foreground="{DynamicResource Theme.Muted}" FontSize="14" Margin="0,2,0,0" TextWrapping="Wrap">
+                                    <Run Text="{Binding Copies[0].Units, Mode=OneWay}" /><Run Text=" · Período " /><Run Text="{Binding Copies[0].PeriodText, Mode=OneWay}" /><Run Text=" · Cobrado el " /><Run Text="{Binding Copies[0].ReceivedOnText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource AlertBad}" Margin="0,12,0,0" Visibility="{Binding AnnulmentText, Converter={StaticResource Set}}">
+                            <TextBlock Text="{Binding AnnulmentText}" TextWrapping="Wrap" />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Copies}" ItemTemplate="{StaticResource ReciboBox}" Margin="0,12,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Why it cannot be voided (canvas "CajaAnularBloqueo"). -->
+                <Border Style="{StaticResource AlertBad}" Padding="20,14" Margin="0,0,0,12" Visibility="{Binding IsBlocked, Converter={StaticResource Shown}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Volver a Cobros recientes" Style="{StaticResource Theme.GhostButton}" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Command="{Binding LeaveCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="No se puede anular este cobro" Style="{StaticResource AlertTitle}" />
+                            <TextBlock Text="{Binding Gate.Explanation}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Who may void it, and the reason (canvas "CajaAnular"). -->
+                <Border Padding="20,16" Margin="0,0,0,12">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Theme.Card}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Gate.Offered}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsPreviewing}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <Border Style="{StaticResource AlertInfo}" Margin="0,0,0,12" Visibility="{Binding Gate.Note, Converter={StaticResource Set}}">
+                            <TextBlock Text="{Binding Gate.Note}" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Text="Motivo de la anulación" Style="{StaticResource Theme.Label}" />
+                        <TextBox Style="{StaticResource Theme.Input}" Height="84" Padding="16,10" VerticalContentAlignment="Top"
+                                 TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                 Tag="Por ejemplo: se cobró a la cuenta equivocada"
+                                 Text="{Binding ReasonText, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="El motivo es obligatorio y queda registrado." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding RefusalMessage}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                   Visibility="{Binding RefusalMessage, Converter={StaticResource Set}}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Content="Cancelar" Style="{StaticResource LargeGhost}" Command="{Binding LeaveCommand}" Margin="0,0,12,0" />
+                            <Button Content="Ver la anulación" Style="{StaticResource LargePrimary}" Command="{Binding PreviewCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- The review (canvas "CajaAnularResumen"), outlined in red: what will be reversed, confirmed explicitly. -->
+                <Border Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,0,0,12" BorderBrush="{DynamicResource Theme.Bad}" BorderThickness="2"
+                        Visibility="{Binding IsPreviewing, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Revise antes de confirmar la anulación" Style="{StaticResource Theme.CardTitle}" />
+                        <Border Style="{StaticResource AlertWarn}" Margin="0,0,0,8" Visibility="{Binding StaleMessage, Converter={StaticResource Set}}">
+                            <TextBlock Text="{Binding StaleMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding CorrectionLines}" ItemTemplate="{StaticResource Line}" TextElement.FontSize="14" />
+                        <DockPanel Margin="0,6" TextElement.FontSize="14">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ResultingAmountOwedText}" FontWeight="Bold" />
+                            <TextBlock Text="Saldo resultante" />
+                        </DockPanel>
+                        <Border Style="{StaticResource AlertWarn}" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding AnnulmentsText}" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Style="{StaticResource Theme.Hint}" Margin="0,10,0,0" TextWrapping="Wrap">
+                            <Run Text="Motivo: " /><Run Text="{Binding ReasonText, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding RefusalMessage}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                                   Visibility="{Binding RefusalMessage, Converter={StaticResource Set}}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Content="Volver" Style="{StaticResource LargeGhost}" Command="{Binding BackFromPreviewCommand}" Margin="0,0,12,0" />
+                            <Button Content="Confirmar anulación" Style="{StaticResource DangerButton}" Command="{Binding ConfirmCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- After the voiding: back to the list, or another one. -->
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsDone, Converter={StaticResource Shown}}">
+                    <Button Content="Volver a Cobros recientes" Style="{StaticResource LargePrimary}" Command="{Binding LeaveCommand}" Margin="0,0,12,0" />
+                    <Button Content="Anular otro cobro" Style="{StaticResource LargeGhost}" Command="{Binding StartOverCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>
