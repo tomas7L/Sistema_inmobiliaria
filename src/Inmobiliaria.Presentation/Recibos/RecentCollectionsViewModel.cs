@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Inmobiliaria.Domain.Collection;
+using Inmobiliaria.Domain.Shared;
 using Inmobiliaria.Presentation.Common;
 using Inmobiliaria.Presentation.Printing;
 
@@ -61,7 +62,10 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
 
     public ObservableCollection<RecentEntry> Entries { get; } = [];
 
-    /// <summary>The entries the typed number matches, by either recibo number (canvas "CajaRecientes"); all of them with nothing typed.</summary>
+    /// <summary>
+    /// The entries the typed text matches (canvas "CajaRecientes"): digits by either recibo number, anything else by tenant; all of
+    /// them with nothing typed.
+    /// </summary>
     public ObservableCollection<RecentEntry> Shown { get; } = [];
 
     /// <summary>True while a pair is shown in place of the list.</summary>
@@ -92,7 +96,7 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsViewing))]
     private ReciboViewModel? _recibo;
 
-    /// <summary>Why the filtered list is empty: not a number, or no recent recibo starts with it. Null otherwise.</summary>
+    /// <summary>Why the filtered list is empty: no recent recibo starts with the number, or no recent tenant has the name. Null otherwise.</summary>
     [ObservableProperty]
     private string? _listMessage;
 
@@ -121,9 +125,20 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
             return;
         }
 
+        // A name filters by tenant, as the canvas does, folded as every search is (Tomás, 2026-11-30).
         if (!ReciboSearch.TryParse(typed, out _))
         {
-            ListMessage = ReciboSearch.TypeANumber;
+            var name = TextFold.Fold(typed);
+            foreach (var entry in Entries.Where(e => TextFold.Fold(e.Tenant).Contains(name, StringComparison.Ordinal)))
+            {
+                Shown.Add(entry);
+            }
+
+            if (Shown.Count == 0)
+            {
+                ListMessage = ReciboSearch.NotAmongRecentByName(typed);
+            }
+
             return;
         }
 
@@ -162,8 +177,13 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         FindMessage = null;
         if (!ReciboSearch.TryParse(NumberText, out var number))
         {
-            Recibo = null;
-            FindMessage = ReciboSearch.TypeANumber;
+            // A name was answered by the filter as it was typed; only an empty search asks for a number (seen live, 2026-11-30).
+            if (string.IsNullOrWhiteSpace(NumberText))
+            {
+                Recibo = null;
+                FindMessage = ReciboSearch.TypeANumber;
+            }
+
             return;
         }
 

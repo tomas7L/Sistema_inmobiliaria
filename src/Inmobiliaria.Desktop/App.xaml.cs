@@ -191,12 +191,15 @@ public partial class App : Application
                     printing)
                 : null;
 
-            // Voiding is planned with the same recargo terms as the desk, so it exists only with the desk (D16).
-            var voidingViewModel = _sessionProvider.GetService<ICollectionDesk>() is { } voidingDesk
-                ? new VoidingViewModel(voidingDesk, reader, _sessionProvider.GetRequiredService<IAgencyClock>(), session.Role, printing)
-                : null;
-
             MainWindow? mainWindow = null;
+
+            // Voiding is planned with the same recargo terms as the desk, so it exists only with the desk (D16). Its "Cancelar"
+            // and "Volver a Cobros recientes" open that screen (canvas "CajaAnular").
+            var voidingViewModel = _sessionProvider.GetService<ICollectionDesk>() is { } voidingDesk
+                ? new VoidingViewModel(
+                    voidingDesk, reader, _sessionProvider.GetRequiredService<IAgencyClock>(), session.Role, printing,
+                    () => mainWindow?.ShowScreen(NavigationTarget.RecentCollections))
+                : null;
             var recentViewModel = new RecentCollectionsViewModel(reader, async collectionId =>
             {
                 if (voidingViewModel is not null)

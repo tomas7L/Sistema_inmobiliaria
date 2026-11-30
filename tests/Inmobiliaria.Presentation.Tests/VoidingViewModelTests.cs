@@ -42,7 +42,10 @@ public class VoidingViewModelTests
                  AccountMovement.Correction(Guid.NewGuid(), -98_260m, Today, Guid.NewGuid(), Period)],
                 ResultingOwed, null, role);
 
-        public VoidingViewModel Build(UserRole role = UserRole.Admin) => new(Desk, Reader, Clock, role);
+        public List<string> Left { get; } = [];
+
+        public VoidingViewModel Build(UserRole role = UserRole.Admin, bool canLeave = true) =>
+            new(Desk, Reader, Clock, role, openRecent: canLeave ? () => Left.Add("recent") : null);
     }
 
     private static async Task<VoidingViewModel> FoundAsync(Kit kit, UserRole role = UserRole.Admin, string number = "31002")
@@ -116,9 +119,14 @@ public class VoidingViewModelTests
         var voiding = await PreviewedAsync(kit, UserRole.Empleado);
 
         Assert.Equal((kit.Payment.Locatario.ReciboId, "Cobrado por error", UserRole.Empleado), kit.Desk.VoidPreviews.Single());
-        Assert.Equal(["Corrección: $ 500.000", "Corrección: -$ 98.260"], voiding.Corrections);
+        Assert.Equal(
+            [
+                ("Corrección: reversa el cobro del período 01/2026", "$ 500.000", false),
+                ("Corrección: reversa el recargo cobrado con ese cobro", "-$ 98.260", true),
+            ],
+            voiding.CorrectionLines.Select(l => (l.Label, l.AmountText, l.IsNegative)));
         Assert.Equal("$ 598.260", voiding.ResultingAmountOwedText);
-        Assert.Equal("Se anularán los recibos N° 31001 y N° 31002.", voiding.AnnulmentsText);
+        Assert.Equal("Se anularán los recibos N° 31001 y N° 31002. La cuenta vuelve a deber el período.", voiding.AnnulmentsText);
         Assert.True(voiding.ConfirmCommand.CanExecute(null));
     }
 
@@ -356,5 +364,77 @@ public class VoidingViewModelTests
         voiding.ReasonText = "Otro motivo";
 
         Assert.Null(voiding.PendingWork);
+    }
+
+    /// <summary>Mateo's canvas "CajaAnular": who may void the pair is said before the reason is written, not only when refused.</summary>
+    [Theory]
+    [InlineData(0, UserRole.Empleado, "Este cobro tiene 7 días o menos: puede anularlo cualquier usuario.")]
+    [InlineData(7, UserRole.Empleado, "Este cobro tiene 7 días o menos: puede anularlo cualquier usuario.")]
+    [InlineData(8, UserRole.Admin, "Este cobro tiene más de 7 días: solo puede anularlo un Administrador.")]
+    public async Task AnOfferedVoiding_SaysWhoMayVoidIt(int daysOld, UserRole role, string note)
+    {
+        var voiding = await FoundAsync(new Kit(daysOld), role);
+
+        Assert.Equal(note, voiding.Gate!.Note);
+        Assert.False(voiding.IsBlocked);
+    }
+
+    [Fact]
+    public async Task AWithheldVoiding_IsBlocked_AndSaysNoNote()
+    {
+        var voiding = await FoundAsync(new Kit(8), UserRole.Empleado);
+
+        Assert.True(voiding.IsBlocked);
+        Assert.Null(voiding.Gate!.Note);
+    }
+
+    /// <summary>"Volver" from the review withdraws it and keeps the reason, so it can be reviewed again.</summary>
+    [Fact]
+    public async Task GoingBackFromTheReview_WithdrawsIt_AndKeepsTheReason()
+    {
+        var voiding = await PreviewedAsync(new Kit());
+        Assert.True(voiding.IsPreviewing);
+
+        voiding.BackFromPreviewCommand.Execute(null);
+
+        Assert.False(voiding.IsPreviewing);
+        Assert.Null(voiding.PendingWork);
+        Assert.Equal("Cobrado por error", voiding.ReasonText);
+        Assert.False(voiding.ConfirmCommand.CanExecute(null));
+        Assert.True(voiding.PreviewCommand.CanExecute(null));
+    }
+
+    /// <summary>Once voided the screen says so, not that the pair cannot be voided; "Anular otro cobro" starts over.</summary>
+    [Fact]
+    public async Task AfterVoiding_TheScreenIsDone_NotBlocked_AndStartingOverClearsIt()
+    {
+        var voiding = await PreviewedAsync(new Kit());
+        await voiding.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.True(voiding.IsDone);
+        Assert.False(voiding.IsBlocked);
+        Assert.True(voiding.Recibo!.IsAnnulled);
+
+        voiding.StartOverCommand.Execute(null);
+
+        Assert.False(voiding.IsDone);
+        Assert.Null(voiding.Recibo);
+        Assert.Equal((string.Empty, string.Empty), (voiding.NumberText, voiding.ReasonText));
+    }
+
+    /// <summary>"Cancelar" and "Volver a Cobros recientes" clear the screen and open Cobros recientes.</summary>
+    [Fact]
+    public async Task Leaving_ClearsTheScreen_AndOpensCobrosRecientes()
+    {
+        var kit = new Kit();
+        var voiding = await FoundAsync(kit);
+        voiding.ReasonText = "Cobrado por error";
+
+        voiding.LeaveCommand.Execute(null);
+
+        Assert.Equal(["recent"], kit.Left);
+        Assert.Null(voiding.Recibo);
+        Assert.Equal(string.Empty, voiding.ReasonText);
+        Assert.False(kit.Build(canLeave: false).LeaveCommand.CanExecute(null));
     }
 }

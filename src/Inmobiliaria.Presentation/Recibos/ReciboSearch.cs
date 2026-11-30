@@ -11,6 +11,10 @@ public static class ReciboSearch
     public static string NotAmongRecent(string number) =>
         $"Entre los 50 más recientes no hay ningún recibo con el número {number}. Presione Enter para buscarlo entre los anteriores.";
 
+    /// <summary>The typed name matches no tenant among the recent collections; older ones are found by number only.</summary>
+    public static string NotAmongRecentByName(string name) =>
+        $"Entre los 50 más recientes no hay ningún cobro de \"{name}\". Para uno anterior, búsquelo por número de recibo.";
+
     public static string NotFound(long number) => $"No hay ningún recibo con el número {number}.";
 
     /// <summary>Digits only; the reader itself returns nothing for a number the column cannot hold.</summary>
