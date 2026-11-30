@@ -78,6 +78,122 @@ public class RecentCollectionsViewModelTests
         Assert.Equal([entry.CollectionId], handed);
     }
 
+    /// <summary>Mateo's canvas "CajaRecientes": typing filters the 50 by either recibo number, as it is typed.</summary>
+    [Fact]
+    public async Task TypingANumber_FiltersTheListByEitherReciboNumber()
+    {
+        var reader = new FakeReciboReader { Recent = [Entry(31003, false), Entry(31001, false), Entry(32001, false)] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+        Assert.Equal(3, recent.Shown.Count);
+
+        recent.NumberText = "310";
+        Assert.Equal(["N° 31003 / 31004", "N° 31001 / 31002"], recent.Shown.Select(e => e.NumbersText));
+        Assert.Null(recent.ListMessage);
+
+        recent.NumberText = " 31004 ";
+        Assert.Equal(["N° 31003 / 31004"], recent.Shown.Select(e => e.NumbersText));
+
+        recent.NumberText = "";
+        Assert.Equal(3, recent.Shown.Count);
+    }
+
+    [Theory]
+    [InlineData("999", "Entre los 50 más recientes no hay ningún recibo con el número 999. Presione Enter para buscarlo entre los anteriores.")]
+    [InlineData("abc", "Escriba el número de uno de los dos recibos.")]
+    public async Task AFilterThatMatchesNothing_SaysWhatToDo(string typed, string message)
+    {
+        var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+
+        recent.NumberText = typed;
+
+        Assert.Empty(recent.Shown);
+        Assert.Equal(message, recent.ListMessage);
+    }
+
+    /// <summary>
+    /// Seen live (2026-11-30): after Enter found nothing, the list no longer says to press Enter, and typing again clears that
+    /// answer, which spoke of a number no longer typed.
+    /// </summary>
+    [Fact]
+    public async Task AfterEnterFindsNothing_OnlyThatAnswerShows_AndTypingAgainClearsIt()
+    {
+        var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+        recent.NumberText = "999";
+
+        await recent.FindCommand.ExecuteAsync(null);
+        Assert.Equal("No hay ningún recibo con el número 999.", recent.FindMessage);
+        Assert.Null(recent.ListMessage);
+
+        recent.NumberText = "3100";
+        Assert.Null(recent.FindMessage);
+        Assert.Single(recent.Shown);
+    }
+
+    [Fact]
+    public async Task ReadingTheListAgain_KeepsTheFilter()
+    {
+        var reader = new FakeReciboReader { Recent = [Entry(31001, false)] };
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+        recent.NumberText = "32";
+
+        reader.Recent = [Entry(31001, false), Entry(32001, false)];
+        await recent.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(["N° 32001 / 32002"], recent.Shown.Select(e => e.NumbersText));
+    }
+
+    /// <summary>"Ver" shows the pair in place of the list; "Volver a la lista" brings the list back.</summary>
+    [Fact]
+    public async Task OpeningAnEntry_ShowsItInPlaceOfTheList_AndGoingBackShowsTheListAgain()
+    {
+        var reader = new FakeReciboReader();
+        var entry = Entry(31001, annulled: false);
+        reader.Payments[entry.CollectionId] = Issued(entry.CollectionId, 31001);
+        reader.Recent = [entry];
+        var recent = new RecentCollectionsViewModel(reader, _ => Task.CompletedTask);
+        await recent.LoadCommand.ExecuteAsync(null);
+        Assert.False(recent.IsViewing);
+
+        await recent.OpenCommand.ExecuteAsync(recent.Shown.Single());
+        Assert.True(recent.IsViewing);
+
+        recent.BackToListCommand.Execute(null);
+        Assert.False(recent.IsViewing);
+        Assert.Null(recent.Recibo);
+        Assert.Single(recent.Shown);
+    }
+
+    /// <summary>The pair on screen can be handed to the voiding screen too, unless it is annulled.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ThePairOnScreen_CanBeVoidedUnlessAnnulled(bool annulled, bool offered)
+    {
+        var reader = new FakeReciboReader();
+        var id = Guid.NewGuid();
+        reader.Payments[id] = Issued(id, 31001, annulled ? new AnnulmentRecord("error", "tomas", DateTimeOffset.UtcNow) : null);
+        var handed = new List<Guid>();
+        var recent = new RecentCollectionsViewModel(reader, collection =>
+        {
+            handed.Add(collection);
+            return Task.CompletedTask;
+        }) { NumberText = "31001" };
+        await recent.FindCommand.ExecuteAsync(null);
+
+        Assert.Equal(offered, recent.VoidShownCommand.CanExecute(null));
+        if (offered)
+        {
+            await recent.VoidShownCommand.ExecuteAsync(null);
+            Assert.Equal([id], handed);
+        }
+    }
+
     /// <summary>
     /// Task 6.0a (e), S4a review R3-anular-silently-noop-without-desk: with no voiding screen (invalid recargo
     /// terms, D16) the list does not offer "Anular".

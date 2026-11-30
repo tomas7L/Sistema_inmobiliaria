@@ -40,6 +40,14 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         LoadCommand = new AsyncRelayCommand(LoadAsync, () => !Runner.IsBusy);
         FindCommand = new AsyncRelayCommand(FindAsync, () => !Runner.IsBusy);
         OpenCommand = new AsyncRelayCommand<RecentEntry>(OpenAsync, entry => entry is not null && !Runner.IsBusy);
+        BackToListCommand = new RelayCommand(() =>
+        {
+            Recibo = null;
+            FindMessage = null;
+        });
+        VoidShownCommand = new AsyncRelayCommand(
+            () => Recibo is { } shown ? _onVoid(shown.Payment.CollectionId) : Task.CompletedTask,
+            () => CanVoid && Recibo is { IsAnnulled: false });
         VoidCommand = new AsyncRelayCommand<RecentEntry>(
             entry => entry is null ? Task.CompletedTask : _onVoid(entry.CollectionId),
             entry => CanVoid && entry is { IsAnnulled: false });
@@ -52,6 +60,18 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
     public bool CanVoid { get; }
 
     public ObservableCollection<RecentEntry> Entries { get; } = [];
+
+    /// <summary>The entries the typed number matches, by either recibo number (canvas "CajaRecientes"); all of them with nothing typed.</summary>
+    public ObservableCollection<RecentEntry> Shown { get; } = [];
+
+    /// <summary>True while a pair is shown in place of the list.</summary>
+    public bool IsViewing => Recibo is not null;
+
+    /// <summary>"Volver a la lista".</summary>
+    public IRelayCommand BackToListCommand { get; }
+
+    /// <summary>Hands the pair on screen to the voiding screen; an annulled pair offers no voiding.</summary>
+    public IAsyncRelayCommand VoidShownCommand { get; }
 
     public IAsyncRelayCommand LoadCommand { get; }
 
@@ -69,7 +89,56 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
     private string? _findMessage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsViewing))]
     private ReciboViewModel? _recibo;
+
+    /// <summary>Why the filtered list is empty: not a number, or no recent recibo starts with it. Null otherwise.</summary>
+    [ObservableProperty]
+    private string? _listMessage;
+
+    partial void OnReciboChanged(ReciboViewModel? value) => VoidShownCommand.NotifyCanExecuteChanged();
+
+    // Typing clears the answer of an earlier Enter, which spoke of a number no longer typed (seen live, 2026-11-30).
+    partial void OnNumberTextChanged(string value)
+    {
+        FindMessage = null;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        var typed = NumberText.Trim();
+        Shown.Clear();
+        ListMessage = null;
+
+        if (typed.Length == 0)
+        {
+            foreach (var entry in Entries)
+            {
+                Shown.Add(entry);
+            }
+
+            return;
+        }
+
+        if (!ReciboSearch.TryParse(typed, out _))
+        {
+            ListMessage = ReciboSearch.TypeANumber;
+            return;
+        }
+
+        foreach (var entry in Entries.Where(e =>
+                     e.LocatarioNumber.ToString(CultureInfo.InvariantCulture).StartsWith(typed, StringComparison.Ordinal) ||
+                     e.PropietarioNumber.ToString(CultureInfo.InvariantCulture).StartsWith(typed, StringComparison.Ordinal)))
+        {
+            Shown.Add(entry);
+        }
+
+        if (Shown.Count == 0)
+        {
+            ListMessage = ReciboSearch.NotAmongRecent(typed);
+        }
+    }
 
     private async Task LoadAsync()
     {
@@ -84,6 +153,8 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         {
             Entries.Add(new RecentEntry(entry));
         }
+
+        ApplyFilter();
     }
 
     private async Task FindAsync()
@@ -104,6 +175,12 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
 
         Recibo = outcome.Value is { } payment ? new ReciboViewModel(payment, _printing) : null;
         FindMessage = outcome.Value is null ? ReciboSearch.NotFound(number) : null;
+
+        // Enter has answered for every recibo, so the list no longer asks for it.
+        if (outcome.Value is null)
+        {
+            ListMessage = null;
+        }
     }
 
     private async Task OpenAsync(RecentEntry? entry)
@@ -140,6 +217,8 @@ public sealed class RecentEntry
         ArgumentNullException.ThrowIfNull(collection);
 
         CollectionId = collection.CollectionId;
+        LocatarioNumber = collection.LocatarioNumber;
+        PropietarioNumber = collection.PropietarioNumber;
         NumbersText = $"N° {collection.LocatarioNumber} / {collection.PropietarioNumber}";
         Tenant = collection.Tenant;
         PeriodText = Formats.Period(collection.Period);
@@ -151,6 +230,10 @@ public sealed class RecentEntry
     }
 
     public Guid CollectionId { get; }
+
+    public long LocatarioNumber { get; }
+
+    public long PropietarioNumber { get; }
 
     public string NumbersText { get; }
 
