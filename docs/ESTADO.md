@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-11-30 (cierre), con #175 a #178 mergeados_
+_Última actualización: 2026-11-30 (cierre), con #179 a #185 mergeados_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,27 +8,26 @@ _Última actualización: 2026-11-30 (cierre), con #175 a #178 mergeados_
 
 ## En qué estamos
 
-**Pantallas redibujadas al lienzo de Mateo.** Esta sesión: Avisos (#175, junto con la lógica de Caja por error), Caja en cuatro
-pasos (#175, #176), Cobros recientes (#177) y Anular un cobro con búsqueda por inquilino (#178). Detalle de cada una:
-`openspec/changes/gestion-de-alquileres/tasks.md`, 12.3d (entradas del 2026-11-30) y `openspec/changes/notificaciones/tasks.md` 4.2.
+**Cerrando los changes que quedan abiertos.** Todas las pantallas ya están redibujadas al lienzo de Mateo. Quedan dos changes
+activos: `openspec/changes/notificaciones/` (espera la prueba de Avisos) y `openspec/changes/gestion-de-alquileres/` (su
+cierre). Esta sesión se archivaron `busqueda-de-cobros-por-inquilino` y `mora` en `openspec/changes/archive/2026-11-30-*`.
 
 ## Próximos pasos
 
 1. **Avisos, prueba pendiente (desde el 01/12):** "Prueba, Maria" vuelve a tener aviso. Tomás prueba Quitar (el contador baja),
-   Actualizar y Enviar (manda un mail real a la dirección cargada para Maria). Después se marca `notificaciones/tasks.md` 4.2.
-2. **Las dos pantallas sin tema que quedan:** Puesta en marcha (`project/PuestaEnMarcha.dc.html`, `PuestaEnMarchaBloqueada.dc.html`)
-   y Usuarios (`project/Usuarios.dc.html`; quizás `CambiarClave.dc.html`). Cada una suma su `NavigationTarget` al disparador del
-   nombre de usuario en `src/Inmobiliaria.Desktop/MainWindow.xaml`, su estilo `BasedOn="{StaticResource Theme.Page}"` ahí mismo, y
-   `<Grid Margin="32,20,32,16">` como raíz.
-3. **Buscar cobros por inquilino en todo el historial** (hoy solo entre los 50 recientes): cambio propio, spec primero (Tomás lo lee,
-   con su `lectura-spec-*.md`). Investigación y diseño recomendado: Engram `research/recibo-search-by-tenant`.
-4. **Proceso por pantalla:** leer el `.dc.html` y la ÚLTIMA regla de `caja.css` por clase, decirle a Tomás qué cambia y qué queda,
-   él aprueba, tests primero, build, él la prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de commit y PR. Antes de
-   mostrarla, `memory/wpf-screen-lessons.md` (19 lecciones). Ojo: no poner `Style="…"` y `<X.Style>` en el mismo elemento (MC3024).
-5. **No construido, anotado en `tasks.md`:** "Ir a Contratos" y "Buscar en Cobros recientes" en la Caja, y el nombre de la
-   inmobiliaria en la hoja del recibo. También siguen los dos detalles de contratos cancelados (12.3d).
-6. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 abiertas.
-7. **Panorama de lo que falta:** Engram `plan/remaining-work-panorama`. `carga-inicial` espera el Excel de la reunión.
+   Actualizar y Enviar (manda un mail real a la dirección cargada para Maria). Después: `notificaciones/tasks.md` 4.2, 4.3 y 4.4,
+   y archivar `notificaciones` como se archivó `mora` (`openspec/changes/archive/2026-11-30-mora/archive-report.md`).
+2. **Cerrar `gestion-de-alquileres`:** en `openspec/changes/gestion-de-alquileres/tasks.md`, tildar 12.3 y 12.3e (lo que falta
+   está hecho y registrado en sus entradas del 2026-11-30); decidir con Tomás si "Guardar cambios" apagado mientras no se cambió
+   nada se construye o se descarta (12.3d, Propiedades); 12.5, pasar sus deltas a `openspec/specs/` (el más grande: varias
+   capabilities); 12.6, suite completa con Docker. El aviso de Personas que sumó `busqueda-de-cobros-por-inquilino` ya está en su
+   `spec.md`, Requirement 3, y va a `party-registry` con el resto.
+3. **Reunión con Nicolás:** `lectura-reunion-nicolas.md` (raíz, local), preguntas N1 a N22 abiertas.
+4. **Panorama de lo que falta:** Engram `plan/remaining-work-panorama`. `carga-inicial` espera el Excel de la reunión;
+   `liquidacion-al-dueno` no tiene requisitos todavía.
+5. **Proceso por pantalla, si vuelve a hacer falta:** leer el `.dc.html` y la ÚLTIMA regla de `caja.css` por clase, Tomás
+   aprueba, tests primero, build, él prueba en PRUEBA con capturas, entrada en `tasks.md`, textos de commit y PR. Antes de
+   mostrarla, `memory/wpf-screen-lessons.md` (21 lecciones).
 
 ## Pendientes / bloqueos
 
@@ -64,7 +63,8 @@ pasos (#175, #176), Cobros recientes (#177) y Anular un cobro con búsqueda por 
 - **Tomás:** imprimir un recibo en papel en PRUEBA para ver que el "$" entra.
 - **La app se abre con `Start-Process` de PowerShell, aparte:** abierta como proceso de la terminal del asistente se cerró sola
   el 2026-11-18 (sin error en el registro ni reinicio de Windows).
-- **Una conexión caída entre el login y la apertura de la ventana principal** todavía cierra la app (`App.xaml.cs:220`).
+- **Una conexión caída entre el login y la apertura de la ventana principal** todavía cierra la app (`App.xaml.cs`, donde se
+  arma la ventana principal).
   Quedó sin tocar: la ventana es muy corta y todavía no hay nada escrito que perder.
 - **`engram doctor`** marca `sync_target_closed_space` y `sync_mutation_required_fields` (102 memorias viejas sin título):
   solo afectarían a la sincronización con la nube, que nunca se configuró.
@@ -72,12 +72,15 @@ pasos (#175, #176), Cobros recientes (#177) y Anular un cobro con búsqueda por 
   `src/Inmobiliaria.Desktop/bin/Release/net10.0-windows/appsettings.json` (ignorado por git). Lo que trae el repo es producción.
   **Si git o un build `--no-incremental` toca el `appsettings.json`, el compilado queda en producción.** Antes de **cada**
   apertura: `grep -oE "chygrzoqmcqpncogeiuz|bwiqgfhokolndygqkchp"` sobre el compilado; si sale `bwiqgfhokolndygqkchp`, no abrir.
-- **Base de prueba:** usuario Admin `tomas`, los Empleados `muñoz` y `muñoz20` (desactivados), y los datos ficticios cargados por
-  Tomás desde el 2026-11-17. El 2026-11-30, sobre "Prueba, Maria": cobro 24304/24305 (07/2026) anulado, y cobro 24306/24307
-  (07/2026) **vigente**, así que 07/2026 figura pago. Lo que cambió el 2026-11-20: "Prueba, Maria" tiene honorarios de 7 %; "Sosa, Ana" sobre San Martín 345
-  está **cancelado**; "Vera, Marta" sobre Belgrano 613 (desde 01/05/2026, ICL cada 6 meses) tiene un ajuste confirmado y una
-  corrección de ese ajuste, los dos a $ 579.053 desde 12/2026. Su recargo de PRUEBA es 2 % diario, por eso las deudas se ven
+- **Base de prueba:** usuario Admin `tomas`, los Empleados `muñoz` y `muñoz20` (desactivados; `muñoz20` se reactivó y se volvió
+  a desactivar el 2026-11-30 para ver la tarjeta de la contraseña), y los datos ficticios cargados por Tomás desde el 2026-11-17.
+  Sobre "Prueba, Maria" (honorarios 7 %): cobro 24304/24305 (07/2026) anulado, y cobro 24306/24307 (07/2026) **vigente**.
+  **Cancelados:** "Sosa, Ana" (San Martín 345) y "Vera, Marta" (Belgrano 613), los dos vistos así el 2026-11-30. Vigentes, entre
+  otros: "Gomez, Raúl" (José Hernandez 1844), "Ocampo, Martín" (Pellegrini 722), "Vera, Marta" (Sarmiento 201). El número
+  inicial de recibo es 24300 y está bloqueado (ya se emitió uno). Su recargo de PRUEBA es 2 % diario, por eso las deudas se ven
   altas.
+- **`.atl/skill-registry.md` aparece modificado solo por los finales de línea** (algo lo reescribe; el contenido no cambia).
+  Descartarlo con `git checkout -- .atl/skill-registry.md`, o destildarlo en GitHub Desktop; nunca commitearlo así.
 - **Registro de errores en la PC:** `%LOCALAPPDATA%\SistemaInmobiliaria\logs\errores-yyyy-MM-dd.log`.
 - **Datos personales, nunca al repo:** el Excel de Nicolás y el PDF de muestra (`C:\Users\buffa\Downloads\abregu.pdf`). Las
   copias del Excel se borran al terminar la carga: Descargas, papelera y el chat donde llegue.
@@ -91,8 +94,8 @@ pasos (#175, #176), Cobros recientes (#177) y Anular un cobro con búsqueda por 
 
 | | |
 |---|---|
-| **Docker** | No para Puesta en marcha ni Usuarios si solo tocan Presentation y Desktop. **Sí** para la búsqueda por inquilino en todo el historial (Infrastructure) y para la suite completa (Testcontainers `postgres:17.6`) |
-| **Supabase** | **PRUEBA** despausada para la prueba de Avisos y al final de cada pantalla, cuando Tomás la prueba con capturas. Producción no se toca. Antes de abrir la app, `grep` del `appsettings.json` compilado. La lógica sin vista no la necesita |
+| **Docker** | No para la prueba de Avisos ni para tildar o archivar. **Sí** para 12.6 de `gestion-de-alquileres` (suite completa, Testcontainers `postgres:17.6`) |
+| **Supabase** | **PRUEBA** despausada para la prueba de Avisos. Producción no se toca. Antes de abrir la app, `grep` del `appsettings.json` compilado. Archivar specs no la necesita |
 | **Límite diario** | Tomás pasa el porcentaje al arrancar |
 
 ## Para retomar
@@ -111,9 +114,9 @@ dotnet test Inmobiliaria.Core.slnf --configuration Release
 dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructure -s src/Inmobiliaria.Infrastructure
 ```
 
-Esperado en `develop` (#178): **2700 pasados (Domain 867, Presentation 875, Infrastructure 958), 0 fallas, 0 omitidos**, build
+Esperado en `develop` (#185): **2739 pasados (Domain 867, Presentation 907, Infrastructure 965), 0 fallas, 0 omitidos**, build
 sin advertencias y el modelo en sintonía con `20261113165451_RevokeSupabaseApiRoles`. Infrastructure se corrió completa con Docker
-el 2026-11-20 sobre #172 (tardó 9 m 38 s); #173 a #178 no la tocan. Si el build de Desktop falla con MSB3027,
+el 2026-11-30 sobre #181 (tardó 4 m 13 s); #182 a #185 no la tocan. Si el build de Desktop falla con MSB3027,
 la aplicación está abierta y tiene tomadas sus DLL: cerrarla. La app la abre siempre el asistente (Tomás, 2026-11-13).
 
 **Aplicar una migración** (Tomás, en una ventana de PowerShell aparte, nunca con `!`): variable `INMOBILIARIA_DB` con
@@ -128,8 +131,9 @@ máquina dotnet responde en español ("Superado", "Con error", "Omitido").
 | Para qué | Dónde |
 |---|---|
 | Cómo trabajamos | `CLAUDE.md` (raíz) |
-| Lo hecho y lo que falta de pantallas | `openspec/changes/gestion-de-alquileres/tasks.md`, 12.3c a 12.3e |
-| Las pantallas a programar | `notificaciones/tasks.md` (Phase 4), `mora/tasks.md` (Phase 2), y las viejas sin tema |
+| Lo que falta para cerrar alquileres | `openspec/changes/gestion-de-alquileres/tasks.md`, 12.3 a 12.6 |
+| Lo que falta de Avisos | `openspec/changes/notificaciones/tasks.md`, Phase 4 |
+| Cómo se archiva un change | `openspec/changes/archive/2026-11-30-mora/archive-report.md` |
 | Qué falta de alquileres | `openspec/changes/gestion-de-alquileres/spec.md` y `proposal.md` |
 | Reglas de lo que falta | `openspec/specs/lease-contract`, `party-registry`, `unit-registry`, `economic-index`, `rent-adjustment`, `contract-account` |
 | Lo que dijo el dueño | `openspec/domain/respuestas-del-dueno.md` |

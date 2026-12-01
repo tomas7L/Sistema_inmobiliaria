@@ -331,6 +331,27 @@ function (P3).
 - WHEN it is reverted
 - THEN the three API roles MUST still hold no privilege on any table, and no operator function MUST be executable by them
 
+<!-- Added from notificaciones (archived 2026-12-01). Decision, Requirement and Finding numbers and the R# tags inside these
+     requirements refer to that change's spec: openspec/changes/archive/2026-12-01-notificaciones/spec.md -->
+
+### Requirement: The Sent Record Is Append-Only, for Both Roles
+
+Both `inmobiliaria_admin` and `inmobiliaria_empleado` MUST hold exactly `SELECT` and `INSERT` on the sent record, and
+neither MAY update or delete a row of it; a trigger MUST refuse an update or delete as `recibos` are refused (Decision 14).
+The row MUST record who sent it as the database's `current_user`, stamped by the database, never a value the application
+supplies.
+
+#### Scenario: An Empleado cannot erase a sent notice
+
+- GIVEN a sent row
+- WHEN `inmobiliaria_empleado` tries to delete or update it
+- THEN the database MUST refuse
+
+#### Scenario: Who sent it cannot be forged
+
+- GIVEN an insert that supplies another user's name as the sender
+- THEN the stored sender MUST be the inserting `current_user`
+
 ## Tests
 
 Derived from the requirements above, not generic CRUD coverage. Each names the requirement it proves. Integration tests require a real Postgres (`postgres:17.6` via Testcontainers) connecting as each application role in turn; permission and trigger behavior cannot be validated against a fake.
@@ -373,3 +394,7 @@ Tests 36 to 44 come from `revocar-permisos-api` (its Tests 1 to 8 and 10; its Te
 43. **No function in `public` other than a trigger function is executable by `PUBLIC` or an API role**, naming any that is.
     Shown failing on a function added without the revoke. R4
 44. **After `Down`, the API roles still hold nothing on any table and cannot execute any operator function.** R5
+45. **Both roles hold exactly `INSERT,SELECT` on the sent record; neither can update or delete; the sender is
+    `current_user` whatever the insert supplies.** R7 *(Infrastructure.Tests, beside `ReciboGrantsTests`)*
+46. **The table count in `RolePermissionTests` is raised by one, and both roles can read the new table.** R7
+    *(Infrastructure.Tests, existing)*
