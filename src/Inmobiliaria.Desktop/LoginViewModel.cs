@@ -20,8 +20,6 @@ namespace Inmobiliaria.Desktop;
 /// </summary>
 public sealed partial class LoginViewModel : ObservableObject
 {
-    private const string LoginButtonText = "Ingresar";
-
     private readonly IAuthenticator _authenticator;
     private readonly LoginGate _gate;
     private readonly DispatcherTimer _waitTimer;
@@ -33,10 +31,16 @@ public sealed partial class LoginViewModel : ObservableObject
     private string password = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ButtonText))]
     private bool isBusy;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPasswordError))]
     private string? errorMessage;
+
+    /// <summary>Whether the password shows as typed (the canvas's eye).</summary>
+    [ObservableProperty]
+    private bool isPasswordShown;
 
     /// <summary>
     /// Raised exactly once, the moment <see cref="AuthenticationResult.Success"/> is reached.
@@ -55,8 +59,14 @@ public sealed partial class LoginViewModel : ObservableObject
     /// <summary>The title above the message during a wait, or null.</summary>
     public string? WaitTitle => _gate.WaitTitle;
 
-    /// <summary>"Ingresar", or the time left during a wait, such as "Espere 2:30".</summary>
-    public string ButtonText => _gate.IsWaiting ? LoginTexts.Countdown(_gate.TimeLeft) : LoginButtonText;
+    /// <summary>"Ingresar", "Verificando…" while checking, or the time left during a wait, such as "Espere 2:30".</summary>
+    public string ButtonText => LoginTexts.LoginButton(IsBusy, _gate.IsWaiting ? _gate.TimeLeft : null);
+
+    /// <summary>A refusal to show under the password, in red: any message outside a wait, which shows as its own card.</summary>
+    public bool HasPasswordError => ErrorMessage is not null && WaitTitle is null;
+
+    /// <summary>During a wait: the card with <see cref="WaitTitle"/> and the message (the canvas's ".lock").</summary>
+    public bool IsWaiting => WaitTitle is not null;
 
     /// <param name="authenticator">Attempts the login.</param>
     /// <param name="gate">The one gate for the whole run of the application, so the count survives this window.</param>
@@ -121,6 +131,8 @@ public sealed partial class LoginViewModel : ObservableObject
     {
         ErrorMessage = _gate.Message;
         OnPropertyChanged(nameof(WaitTitle));
+        OnPropertyChanged(nameof(IsWaiting));
+        OnPropertyChanged(nameof(HasPasswordError));
         OnPropertyChanged(nameof(ButtonText));
         LoginCommand.NotifyCanExecuteChanged();
 

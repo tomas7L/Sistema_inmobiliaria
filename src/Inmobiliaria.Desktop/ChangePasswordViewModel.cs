@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Inmobiliaria.Domain.Access;
 using Inmobiliaria.Infrastructure.Access;
+using Inmobiliaria.Presentation.Login;
 
 namespace Inmobiliaria.Desktop;
 
@@ -27,7 +28,26 @@ public sealed partial class ChangePasswordViewModel : ObservableObject
     private string confirmNewPassword = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ButtonText))]
     private bool isBusy;
+
+    /// <summary>Whether the three passwords show as typed: one eye shows them all, as the canvas's.</summary>
+    [ObservableProperty]
+    private bool isPasswordShown;
+
+    /// <summary>The field the last refusal belongs to, which the window outlines in red (the canvas's ".inp-err").</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentHasError), nameof(NewHasError), nameof(RepeatHasError))]
+    private PasswordInput? errorField;
+
+    public bool CurrentHasError => ErrorField == PasswordInput.Current;
+
+    public bool NewHasError => ErrorField == PasswordInput.New;
+
+    public bool RepeatHasError => ErrorField == PasswordInput.Repeat;
+
+    /// <summary>"Cambiar contraseña", or "Cambiando…" while saving.</summary>
+    public string ButtonText => LoginTexts.ChangeButton(IsBusy);
 
     [ObservableProperty]
     private string? errorMessage;
@@ -74,9 +94,11 @@ public sealed partial class ChangePasswordViewModel : ObservableObject
     private async Task ChangeAsync()
     {
         ErrorMessage = null;
+        ErrorField = null;
 
         if (!string.Equals(NewPassword, ConfirmNewPassword, StringComparison.Ordinal))
         {
+            ErrorField = PasswordInput.Repeat;
             ErrorMessage = "Las contraseñas nuevas no coinciden.";
             return;
         }
@@ -92,6 +114,7 @@ public sealed partial class ChangePasswordViewModel : ObservableObject
             // Spec "Re-Entering The Provisional Password Is Rejected" and gestion-de-usuarios
             // Requirement 9 (at least 8 characters, not the username). Nothing reached the database,
             // so a forced change stays pending; the message says which rule was broken.
+            ErrorField = PasswordInput.New;
             ErrorMessage = refused.Refusal.OperatorText();
         }
         catch (Exception)
@@ -99,6 +122,7 @@ public sealed partial class ChangePasswordViewModel : ObservableObject
             // Every other failure (e.g. a wrong current password rejected by PostgreSQL itself)
             // gets one generic message — this dialog draws no distinction the way login does,
             // because nothing here needs to hide whether an account exists.
+            ErrorField = PasswordInput.Current;
             ErrorMessage = "No se pudo cambiar la contraseña. Verifique la contraseña actual.";
         }
         finally
@@ -122,4 +146,12 @@ public sealed partial class ChangePasswordViewModel : ObservableObject
     partial void OnConfirmNewPasswordChanged(string value) => ChangeCommand.NotifyCanExecuteChanged();
 
     partial void OnIsBusyChanged(bool value) => ChangeCommand.NotifyCanExecuteChanged();
+}
+
+/// <summary>Which of the three passwords a refusal is about.</summary>
+public enum PasswordInput
+{
+    Current,
+    New,
+    Repeat,
 }

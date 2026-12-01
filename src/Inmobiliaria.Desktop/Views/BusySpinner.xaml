@@ -1,0 +1,18 @@
+<UserControl x:Class="Inmobiliaria.Desktop.Views.BusySpinner"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="16" Height="16" IsHitTestVisible="False">
+    <!--
+        The canvas's ".spin": a ring on the button, its top quarter solid, turning while the button waits. It turns at 0.7 s a
+        turn, or 1.6 s when Windows asks for fewer animations, as the canvas's reduced-motion rule does.
+    -->
+    <Grid>
+        <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" Opacity="0.35" />
+        <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8,1 A7,7 0 0 1 15,8" RenderTransformOrigin="0.5,0.5">
+            <Path.RenderTransform>
+                <RotateTransform x:Name="Turn" />
+            </Path.RenderTransform>
+        </Path>
+    </Grid>
+</UserControl>
