@@ -162,6 +162,8 @@ database enforcement that does not exist.
 
 ### Requirement: The Cutover Date Is Admin-Only, Enforced by the Database
 
+> Closed by gestion-de-alquileres (archived 2026-12-01): the database now refuses an Empleado's cutover date on insert too ("The Database Refuses an Empleado's Cutover Date on Insert", below).
+
 Changing `contracts.cutover_date` MUST be refused by PostgreSQL unless the session's login role is a
 member of `inmobiliaria_admin`, in addition to the existing rule that it cannot change once the account
 holds a movement (`contracts_cutover_lock`, `20261014204601_AddFeePlanCutoverAndLedgerConstraints.cs:153-173`).
@@ -352,6 +354,26 @@ supplies.
 - GIVEN an insert that supplies another user's name as the sender
 - THEN the stored sender MUST be the inserting `current_user`
 
+<!-- Added from gestion-de-alquileres (archived 2026-12-01). Decision, Requirement and Finding numbers, Test numbers and the R# tags
+     inside these requirements refer to that change's spec: openspec/changes/archive/2026-12-01-gestion-de-alquileres/spec.md -->
+
+### Requirement: The Database Refuses an Empleado's Cutover Date on Insert
+
+**Closes the named limit at `access-control/spec.md:177-180`.** PostgreSQL MUST refuse an `INSERT` into `contracts` carrying a non-null
+`cutover_date` unless the login role is a member of `inmobiliaria_admin`. An Empleado's `INSERT` with no cutover date MUST still succeed.
+
+#### Scenario: An Empleado's raw insert is refused
+
+- GIVEN a session as an Empleado
+- WHEN a contract with a cutover date is inserted by raw SQL
+- THEN PostgreSQL MUST refuse it
+
+#### Scenario: Both ordinary inserts succeed
+
+- GIVEN a contract with no cutover date, inserted as an Empleado, and one with a cutover date, inserted as an Admin
+- WHEN each is inserted
+- THEN both MUST succeed
+
 ## Tests
 
 Derived from the requirements above, not generic CRUD coverage. Each names the requirement it proves. Integration tests require a real Postgres (`postgres:17.6` via Testcontainers) connecting as each application role in turn; permission and trigger behavior cannot be validated against a fake.
@@ -398,3 +420,5 @@ Tests 36 to 44 come from `revocar-permisos-api` (its Tests 1 to 8 and 10; its Te
     `current_user` whatever the insert supplies.** R7 *(Infrastructure.Tests, beside `ReciboGrantsTests`)*
 46. **The table count in `RolePermissionTests` is raised by one, and both roles can read the new table.** R7
     *(Infrastructure.Tests, existing)*
+47. An Empleado's raw insert with a cutover date is refused; without one it succeeds; an Admin's succeeds. (R21)
+48. An Empleado's and an Admin's raw updates keep behaving as `access-control/spec.md:163-180` says. (R21)

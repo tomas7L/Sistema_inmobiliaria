@@ -185,6 +185,8 @@ movement is its first rent accrual. An account MUST NOT be refused for having no
 
 ### Requirement: A Period Accrues at the Canon in Force, and Never Re-Prices
 
+> Amended by gestion-de-alquileres (archived 2026-12-01): a late adjustment generates no new movement unless the operator chooses to charge the difference, which is its own append-only kind ("The Ledger Carries the Difference", below). Accrued movements still never re-price.
+
 A rent accrual MUST record the canon in force for the period it covers, and MUST NOT change when a
 later adjustment is confirmed — including an adjustment confirmed late, whose due date fell inside an
 already-accrued period.
@@ -450,6 +452,8 @@ cent coins no longer circulate, and the agency settles any difference physically
 - THEN every monetary type MUST be `decimal`, and no `double` or `float` MUST appear
 
 ### Requirement: The Balance Names What It Covers
+
+> Amended by gestion-de-alquileres (archived 2026-12-01): the balance also covers the difference on a late adjustment ("The Ledger Carries the Difference", below).
 
 Wherever a balance is presented, it MUST state which concepts it includes. The balance covers
 **rent, honorarios contractuales instalments, and recargo** — and nothing else.
@@ -736,6 +740,53 @@ worklist MUST be able to name the debtor without reading anything else.
 
 ---
 
+<!-- Added from gestion-de-alquileres (archived 2026-12-01). Decision, Requirement and Finding numbers, Test numbers and the R# tags
+     inside these requirements refer to that change's spec: openspec/changes/archive/2026-12-01-gestion-de-alquileres/spec.md -->
+
+### Requirement: The Ledger Carries the Difference
+
+**Amends `contract-account/spec.md:192,202`:** a late adjustment generates no new movement **unless the operator chooses to charge the
+difference**. Accrued movements MUST still never re-price. **Amends `spec.md:453`:** the balance covers rent, instalments, recargo and
+**the difference on a late adjustment**, and nothing else, and every label naming the figure's concepts MUST say so.
+
+The ledger MUST admit a new append-only kind for the charge, carrying the applied-from period, positive, dated on that period's due date.
+It MUST be a database-checked kind, added by a migration. A period holding only that charge, because its contract ended before the period
+accrued, MUST remain payable (extending `cobranza-y-recibos/spec.md:79`, Decision 43).
+
+Voiding a payment of that period MUST leave the charge owed, like the accrual. Reversing a charge not yet due MUST NOT leave a negative balance on
+any date: its `Correction` MUST take effect on the same date as the charge.
+
+#### Scenario: Reversing a charge not yet due leaves no credit
+
+- GIVEN a charge dated 10 November, and today is 5 November
+- WHEN it is reversed and the ledger balance is read for today
+- THEN the balance MUST NOT show a credit from the reversal
+
+#### Scenario: A raw update is refused
+
+- GIVEN a charge on the ledger
+- WHEN a raw SQL update or delete is attempted
+- THEN it MUST be refused
+
+#### Scenario: The balance includes it on its date
+
+- GIVEN a charge dated 10 November
+- WHEN the ledger balance is read for 9 November and for 10 November
+- THEN only the second MUST include it
+
+#### Scenario: A contract ended before the charge's period
+
+- GIVEN a charge on November, and the contract ended on 20 October
+- WHEN the desk opens that account once November has begun
+- THEN November MUST be payable, for the charge alone
+- AND no rent line MUST appear
+
+#### Scenario: Voiding leaves it owed
+
+- GIVEN November paid, charge included
+- WHEN that payment is voided
+- THEN November MUST owe the rent and the charge again
+
 ## Tests
 
 > Tests 9, 10, 14 and 15 predate `cobranza-y-recibos`, which modified the requirements they
@@ -852,3 +903,8 @@ worklist MUST be able to name the debtor without reading anything else.
    the same account and day; an opening-balance month adds no recargo.** R3 *(Infrastructure.Tests)*
 43. **A row's tenant, units and short id equal the cash desk search result for the same account, and its status is the
    contract's.** R4 *(Infrastructure.Tests)*
+44. The new kind is append-only and refused outside the CHECK list by raw SQL. (R19)
+45. The balance includes the charge from its due date, and its labels name it. (R19)
+46. A charge on a period its ended contract never accrued stays payable, with no rent line. (R19)
+47. Voiding a payment leaves the charge owed. (R19)
+48. Reversing a charge not yet due leaves no credit on any date, whether by a correction or by a cancellation. (R19, R23)

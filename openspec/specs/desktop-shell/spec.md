@@ -238,6 +238,71 @@ Empleado, and the spec does not claim it does.
 - GIVEN invalid recargo settings
 - THEN the notices entry MUST be disabled with the same reason as Caja de cobranza
 
+<!-- Added from gestion-de-alquileres (archived 2026-12-01). Decision, Requirement and Finding numbers, Test numbers and the R# tags
+     inside these requirements refer to that change's spec: openspec/changes/archive/2026-12-01-gestion-de-alquileres/spec.md -->
+
+### Requirement: Five New Screens, for Both Roles
+
+Personas, Propiedades, Contratos, Índices and Ajustes MUST be reachable by both roles. The Admin gating of Usuarios MUST NOT be copied
+(`ShellViewModel.cs:48-52`). No refusal an operator can cause by normal use MUST reach the generic error, and each screen MUST re-read from
+the database after an action. Views follow Mateo's mockups (Decisions P8, P11); view-models and ports do not wait for them.
+
+#### Scenario: An Empleado sees all five
+
+- GIVEN an Empleado logged in
+- WHEN the shell is shown
+- THEN all five MUST be available, and Usuarios MUST NOT
+
+### Requirement: Every Form Shows All Its Errors, Each in Its Own Words
+
+Every form MUST follow Decision 44: all the errors it can find on its own at once, each beside its field, under one summary, and
+nothing written while any remains. Each error MUST name its own problem (Decision 50). Every free text MUST respect its maximum length
+(Decision 48). Money MUST be typed as Decision 52 says, and numbers as Decision 55 says.
+
+#### Scenario: A contract form with three mistakes shows three
+
+- GIVEN a contract with no tenant, an end date before its start and a canon of "abc"
+- WHEN it is saved
+- THEN three errors MUST be shown together, each beside its field
+- AND the port MUST NOT be called
+
+#### Scenario: A CUIL one digit short says so
+
+- GIVEN the CUIL "20-3012345-6", ten digits
+- WHEN the person is saved
+- THEN the error MUST say a CUIL has eleven digits, not that its last one is wrong
+
+#### Scenario: A voiding reason that would not fit the recibo is refused
+
+- GIVEN a voiding reason longer than the recibo can print
+- WHEN the voiding is confirmed
+- THEN it MUST be refused beside the reason, saying how long it may be
+
+#### Scenario: An amount typed as shown is read
+
+- GIVEN "$ 1.500" in a money field and "15%" in a percentage field
+- WHEN the form is saved
+- THEN they MUST be read as 1500 and 15
+
+#### Scenario: Cents on a recibo line are refused, not cut
+
+- GIVEN "1.500,75" typed on a recibo line
+- WHEN the collection is previewed
+- THEN it MUST be refused, saying the amount goes in whole pesos
+- AND no recibo MUST print 1.500
+
+#### Scenario: A huge amount is refused by the form
+
+- GIVEN an amount above the canon's upper bound on any money field
+- WHEN the form is saved
+- THEN it MUST be refused with its own text, not the generic error
+
+#### Scenario: A recibo number is found as it was printed
+
+- GIVEN a recibo printed as "N° 1234"
+- WHEN an operator searches "N° 1234" or "1.234"
+- THEN that recibo MUST be found
+
 ## Tests
 
 1. **The main window shows the display name and role of the session it was built from.**
@@ -271,3 +336,13 @@ Empleado, and the spec does not claim it does.
     is offered the mailbox setup.** R8 *(Presentation.Tests, beside `ShellViewModelTests`)*
 16. **The notices query resolves from the session's services with the configured recargo terms, and is not offered when
     they are invalid.** R8 *(Infrastructure.Tests, beside the existing composition guards)*
+17. Both roles get all five screens, and Usuarios stays Admin-only. (R22)
+18. Each refusal in this spec has its own operator text, and none reaches the generic error. (R22)
+19. A contract with three mistakes returns three errors together and calls no port; the same holds for the cash desk, the index
+     form, the users form and the change-password dialog, each with two mistakes. (R27, Decision 44)
+20. A CUIL of ten digits, each way a clause fails, an unreadable share and a password of only spaces each give their own text. (R27,
+     Decision 50)
+21. Every free text in Decision 48 passes at its maximum and is refused one character past it, beside its field. (R27, Decision 48)
+22. "$ 1.500" and "15%" are read as 1500 and 15; cents on a recibo line are refused and nothing is cut; an amount past the bound is
+     refused with its own text on every money field. (R27, Decision 52)
+23. A recibo is found by "N° 1234" and by "1.234"; the go-live starting number takes "1.500". (R27, Decision 55)
