@@ -82,7 +82,8 @@ public partial class PasswordField : UserControl
             field.Hidden.Password = value;
         }
 
-        if (field.Shown.Text != value)
+        // The plain-text copy exists only while the operator asked to see it (gentle-ai review R1-001, 2026-12-01).
+        if (field.IsRevealed && field.Shown.Text != value)
         {
             field.Shown.Text = value;
         }
@@ -95,6 +96,9 @@ public partial class PasswordField : UserControl
         var field = (PasswordField)d;
         var revealed = (bool)e.NewValue;
         var hadFocus = field.IsKeyboardFocusWithin;
+        field._syncing = true;
+        field.Shown.Text = revealed ? field.Password : string.Empty;
+        field._syncing = false;
         field.Shown.Visibility = revealed ? Visibility.Visible : Visibility.Collapsed;
         field.Hidden.Visibility = revealed ? Visibility.Collapsed : Visibility.Visible;
         field.EyeIcon.Data = revealed ? HideIcon : ShowIcon;
