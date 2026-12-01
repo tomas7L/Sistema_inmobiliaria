@@ -216,6 +216,28 @@ opening the desk on a given account needs more than the navigation already offer
 
 ---
 
+<!-- Added from notificaciones (archived 2026-12-01). Decision, Requirement and Finding numbers and the R# tags inside these
+     requirements refer to that change's spec: openspec/changes/archive/2026-12-01-notificaciones/spec.md -->
+
+### Requirement: Both Roles Reach Avisos; Only an Admin Sets Up the Mailbox
+
+Both roles MUST reach the notices screen from the menu. With invalid recargo settings, the entry MUST be shown disabled
+with the same reason as Caja de cobranza and Mora (`mora` spec, Decision 11), because the desk figure needs them. Only an
+Admin MUST be offered the screen to enter or replace the Gmail address and app password (Decision 18); an Empleado MUST
+NOT be offered it. This gate is the application's only: the database never holds the password, so it cannot refuse an
+Empleado, and the spec does not claim it does.
+
+#### Scenario: An Empleado sends but cannot set up
+
+- GIVEN an Empleado's session on a PC with the mailbox set up
+- THEN the notices screen MUST be reachable and sending enabled
+- AND the mailbox setup MUST NOT be offered
+
+#### Scenario: Invalid settings disable it with the reason
+
+- GIVEN invalid recargo settings
+- THEN the notices entry MUST be disabled with the same reason as Caja de cobranza
+
 ## Tests
 
 1. **The main window shows the display name and role of the session it was built from.**
@@ -245,3 +267,7 @@ opening the desk on a given account needs more than the navigation already offer
     *(Presentation.Tests)*
 14. **The worklist resolves from the session's services with the configured recargo terms, and is not offered when they are
     invalid.** R5 *(Infrastructure.Tests, beside the existing composition guards)*
+15. **Both roles reach Avisos; with invalid recargo settings it is disabled with Caja de cobranza's reason; only an Admin
+    is offered the mailbox setup.** R8 *(Presentation.Tests, beside `ShellViewModelTests`)*
+16. **The notices query resolves from the session's services with the configured recargo terms, and is not offered when
+    they are invalid.** R8 *(Infrastructure.Tests, beside the existing composition guards)*
