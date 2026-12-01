@@ -40,7 +40,7 @@ public sealed partial class PartiesViewModel : ObservableObject
         _parties = parties;
         LoadCommand = new AsyncRelayCommand(LoadAsync, CanAct);
         SearchCommand = new AsyncRelayCommand(LoadAsync, CanAct);
-        SaveCommand = new AsyncRelayCommand(SaveAsync, CanAct);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanAct() && HasChanges);
         ConfirmCommand = new AsyncRelayCommand(ConfirmAsync, () => CanAct() && Pending is not null);
         AcceptWarningCommand = new AsyncRelayCommand(AcceptWarningAsync, () => CanAct() && Warning is not null);
         EditCommand = new RelayCommand<PartyRow>(Edit, row => row is not null);
@@ -216,6 +216,34 @@ public sealed partial class PartiesViewModel : ObservableObject
         Pending = null;
         Warning = null;
         _warningsAccepted = false;
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnEditingChanged(PartyRow? value) => SaveCommand.NotifyCanExecuteChanged();
+
+    /// <summary>
+    /// Whether there is anything to save (task 12.3d, canvas "Editar persona"): always for a new person; for a correction,
+    /// when a field differs from the person as opened, compared as the rules clean it, so a stray space is no change.
+    /// </summary>
+    public bool HasChanges
+    {
+        get
+        {
+            if (Editing is not { } editing)
+            {
+                return true;
+            }
+
+            var old = editing.Listing;
+            var clean = Draft().Normalized();
+            return old.FirstName != clean.FirstName
+                || old.LastName != clean.LastName
+                || old.Dni != clean.Dni
+                || old.Cuil != clean.Cuil
+                || old.Email != clean.Email
+                || old.PhoneNumber != clean.PhoneNumber
+                || old.Domicile != clean.Domicile;
+        }
     }
 
     private bool CanAct() => !Runner.IsBusy;

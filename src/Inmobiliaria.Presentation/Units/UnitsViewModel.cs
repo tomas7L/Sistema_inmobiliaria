@@ -29,7 +29,7 @@ public sealed partial class UnitsViewModel : ObservableObject
 
         _units = units;
         LoadCommand = new AsyncRelayCommand(LoadAsync, CanAct);
-        SaveCommand = new AsyncRelayCommand(SaveAsync, CanAct);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanAct() && HasChanges);
         AcceptIdenticalAddressCommand = new AsyncRelayCommand(AcceptIdenticalAddressAsync, () => CanAct() && IdenticalAddressWarning is not null);
         EditCommand = new RelayCommand<UnitRow>(Edit, row => row is not null);
         NewCommand = new RelayCommand(OpenNew);
@@ -190,7 +190,39 @@ public sealed partial class UnitsViewModel : ObservableObject
     partial void OnPostalCodeChanged(string value) => WithdrawWarning();
 
     /// <summary>Accepting the warning covers only the address it named, so editing any field means saving again.</summary>
-    private void WithdrawWarning() => IdenticalAddressWarning = null;
+    private void WithdrawWarning()
+    {
+        IdenticalAddressWarning = null;
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnEditingChanged(UnitRow? value) => SaveCommand.NotifyCanExecuteChanged();
+
+    /// <summary>
+    /// Whether there is anything to save (task 12.3d, canvas "Editar propiedad"): always for a new unit; for a correction,
+    /// when a field differs from the unit as opened, compared as the rules clean it, so a stray space is no change.
+    /// </summary>
+    public bool HasChanges
+    {
+        get
+        {
+            if (Editing is not { } editing)
+            {
+                return true;
+            }
+
+            var old = editing.Listing.Address;
+            var clean = Draft().Normalized();
+            return SelectedType != editing.Listing.Type
+                || old.Street != clean.Street
+                || old.Number != clean.Number
+                || old.City != clean.City
+                || old.Province != clean.Province
+                || old.PostalCode != clean.PostalCode
+                || old.Floor != clean.Floor
+                || old.Apartment != clean.Apartment;
+        }
+    }
 
     private bool CanAct() => !Runner.IsBusy;
 
