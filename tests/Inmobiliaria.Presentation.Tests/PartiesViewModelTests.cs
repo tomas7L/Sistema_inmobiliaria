@@ -821,4 +821,32 @@ public class PartiesViewModelTests
         viewModel.RoleFilter = PartyRole.Tenant;
         Assert.True(viewModel.IsEmpty);
     }
+
+    /// <summary>
+    /// Task 12.3d (canvas "Editar persona"): "Guardar cambios" stays off while the form holds the person as opened, compared
+    /// as the rules clean it, so a stray space is no change; a new person's save is always on.
+    /// </summary>
+    [Fact]
+    public async Task SavingACorrection_IsOffUntilAFieldChanges()
+    {
+        var viewModel = await LoadedAsync(Port());
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
+
+        viewModel.EditCommand.Execute(Row(viewModel, JuanId));
+        Assert.False(viewModel.SaveCommand.CanExecute(null));
+
+        var raised = 0;
+        viewModel.SaveCommand.CanExecuteChanged += (_, _) => raised++;
+        var email = viewModel.Email;
+        viewModel.Email = "otro@example.com";
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
+        Assert.True(raised > 0);
+
+        viewModel.Email = email + " ";
+        Assert.False(viewModel.SaveCommand.CanExecute(null));
+
+        viewModel.BackCommand.Execute(null);
+        viewModel.NewCommand.Execute(null);
+        Assert.True(viewModel.SaveCommand.CanExecute(null));
+    }
 }

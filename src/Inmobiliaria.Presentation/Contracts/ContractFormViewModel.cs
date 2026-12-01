@@ -61,6 +61,9 @@ public sealed partial class ContractFormViewModel : ObservableObject
     /// <summary>Set while a date and its text follow each other, so neither answers the other.</summary>
     private bool _readingDate;
 
+    /// <summary>What a correction's form held when it opened, or when its last save landed; null until it loads.</summary>
+    private string? _opened;
+
     /// <param name="parties">The people the pickers offer; without it they offer none.</param>
     /// <param name="units">The units the unit picker offers; without it, none.</param>
     public ContractFormViewModel(
@@ -79,7 +82,7 @@ public sealed partial class ContractFormViewModel : ObservableObject
         _editing = editing;
         IsCutoverOffered = canSetCutover;
         LoadCommand = new AsyncRelayCommand(LoadAsync, CanAct);
-        SaveCommand = new AsyncRelayCommand(SaveAsync, CanAct);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanAct() && HasChanges);
         AcceptWarningsCommand = new AsyncRelayCommand(AcceptWarningsAsync, () => CanAct() && HasWarnings);
         CancelCommand = new RelayCommand(WithdrawWarnings);
         AddLessorCommand = new AsyncRelayCommand<PartyListing>(AddLessorAsync);
@@ -504,6 +507,35 @@ public sealed partial class ContractFormViewModel : ObservableObject
     {
         _edits++;
         SetWarnings([]);
+        SaveCommand?.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Whether there is anything to save (task 12.3d, canvas "Editar contrato"): always for a new contract, so its errors can
+    /// be shown; for a correction, when any field or row differs from what the form opened with. Text that differs but means
+    /// the same still reaches the save, which answers <see cref="NothingChanged"/>.
+    /// </summary>
+    public bool HasChanges => !IsEditing || (_opened is not null && FormState() != _opened);
+
+    /// <summary>Everything the operator can change on the form, as one text to compare.</summary>
+    private string FormState() => string.Join('\u001f', new object?[]
+    {
+        Tenant?.Id,
+        string.Join(',', Lessors.Select(p => p.Id)),
+        string.Join(',', Codebtors.Select(p => p.Id)),
+        string.Join(',', Units.Select(u => $"{u.Unit.Id}={u.ShareText}")),
+        SharesAsAmounts,
+        StartDate, StartDateText, NominalEndDate, NominalEndDateText, CutoverDate, CutoverDateText,
+        MonthlyRentText, DueDayText, HonorariosText,
+        HasFeePlan, FeePlanAmountText, FeePlanInstalmentsText,
+        HasClause, string.Join(',', ClauseIndexIds), ClauseIntervalText, ClauseOffsetText,
+    });
+
+    /// <summary>Takes what the form holds now as nothing to save.</summary>
+    private void MarkUnchanged()
+    {
+        _opened = FormState();
+        SaveCommand.NotifyCanExecuteChanged();
     }
 
     private void SetWarnings(IEnumerable<string> warnings)
@@ -729,6 +761,7 @@ public sealed partial class ContractFormViewModel : ObservableObject
 
         SavedText = CorrectedText;
         Corrected = last;
+        MarkUnchanged();
     }
 
     /// <summary>What a stopped correction had already written, or null when nothing was.</summary>
@@ -812,6 +845,7 @@ public sealed partial class ContractFormViewModel : ObservableObject
         _baseline = EditBaseline.Of(standing);
         Errors = ContractFieldErrors.None;
         WithdrawWarnings();
+        MarkUnchanged();
     }
 
     private static string Whole(decimal amount) => amount.ToString("0", CultureInfo.InvariantCulture);

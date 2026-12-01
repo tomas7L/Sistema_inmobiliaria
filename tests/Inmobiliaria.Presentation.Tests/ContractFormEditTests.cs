@@ -338,4 +338,46 @@ public class ContractFormEditTests
 
         Assert.Equal(["SetClause"], Names(port));
     }
+
+    /// <summary>
+    /// Task 12.3d (canvas "Editar contrato"): "Guardar cambios" stays off while every field and row holds what the form opened
+    /// with, comes on with a change, goes off again when it is undone, and goes off once a save lands.
+    /// </summary>
+    [Fact]
+    public async Task SavingACorrection_IsOffUntilAFieldChanges_AndOffAgainOnceSaved()
+    {
+        var (form, _) = await EditingAsync();
+        Assert.False(form.SaveCommand.CanExecute(null));
+
+        var raised = 0;
+        form.SaveCommand.CanExecuteChanged += (_, _) => raised++;
+        var rate = form.HonorariosText;
+        form.HonorariosText = "9";
+        Assert.True(form.SaveCommand.CanExecute(null));
+        Assert.True(raised > 0);
+
+        form.HonorariosText = rate;
+        Assert.False(form.SaveCommand.CanExecute(null));
+
+        var codebtor = form.Codebtors.Single();
+        form.RemoveCodebtorCommand.Execute(codebtor);
+        Assert.True(form.SaveCommand.CanExecute(null));
+
+        form.Codebtors.Add(codebtor);
+        Assert.False(form.SaveCommand.CanExecute(null));
+
+        form.HonorariosText = "9";
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.NotNull(form.Corrected);
+        Assert.False(form.SaveCommand.CanExecute(null));
+    }
+
+    /// <summary>Task 12.3d: a new contract's save is on with nothing typed, so its errors can still be shown all at once.</summary>
+    [Fact]
+    public void ANewContract_CanAlwaysBeSaved()
+    {
+        var form = new ContractFormViewModel(new FakeContractRegistry(), false, new FakeClock(Today), new FakeIndexRegistry());
+
+        Assert.True(form.SaveCommand.CanExecute(null));
+    }
 }
