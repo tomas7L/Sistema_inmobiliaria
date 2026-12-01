@@ -222,6 +222,8 @@ municipal MUST NOT be negative (Decision 25).
 
 ### Requirement: The Propietario Recibo Carries the Honorarios de Administración
 
+> Amended by gestion-de-alquileres (archived 2026-12-01): the contract now has an operation that changes its rate (`lease-contract`, "A Contract Is Corrected Until Its First Movement"); the scenario "A later change of rate leaves an issued recibo alone" holds as stated, but its parenthesis no longer does.
+
 The propietario recibo MUST carry one **honorarios de administración** line, **negative**, equal to
 the administration rate stored on the contract applied to the fee base (rent of the settled period
 plus the recargo charged on it, Decision 21; for a month carried by an opening balance, that figure
@@ -354,6 +356,30 @@ annulled in every read, including this one.
 - WHEN the two are compared
 - THEN the number, lines and total MUST be identical
 
+<!-- Added from gestion-de-alquileres (archived 2026-12-01). Decision, Requirement and Finding numbers, Test numbers and the R# tags
+     inside these requirements refer to that change's spec: openspec/changes/archive/2026-12-01-gestion-de-alquileres/spec.md -->
+
+### Requirement: The Recibos and the Desk Show the Difference
+
+A period with a charge MUST print a line for it on both recibos, derived from the ledger and never typed (`receipt/spec.md:143`). The
+honorarios de administración base MUST include it (Decision 20). The desk's preview MUST show the line and name which months it covers, and
+the ledger figure MUST include it. A payment MUST NOT settle the period's rent without it.
+
+The line kinds' CHECK list MUST gain the new kind by migration, and existing recibos MUST NOT change.
+
+#### Scenario: Both recibos carry the line, and the fee follows
+
+- GIVEN November: rent 575,000, charge 300,000, no recargo, and a rate of 8%
+- WHEN it is paid
+- THEN both recibos MUST carry a 300,000 line
+- AND the honorarios de administración line MUST be -70,000
+
+#### Scenario: It cannot be paid apart
+
+- GIVEN that period
+- WHEN 575,000 is handed
+- THEN it MUST be refused as not the total
+
 ## Tests
 
 28. **Each payment issues exactly one locatario and one propietario recibo**, stating the same period
@@ -403,3 +429,6 @@ annulled in every read, including this one.
 52. **A display and a print equal the stored recibo: lines, amounts and total (the total is the sum of the
     signed lines), the header as a snapshot, no recomputation from the clock or the contract.**
     *(Infrastructure.Tests for the reader; Presentation.Tests for the print model)*
+53. Both recibos carry the line, derived; the fee base gives -70,000 in the example, and the instalment stays out of the base. (R20)
+54. Paying the rent without the charge is refused as not the total. (R20)
+55. An existing recibo reads identically after the migration. (R20)

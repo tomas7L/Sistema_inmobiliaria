@@ -63,3 +63,69 @@ or anywhere else.
 - AND no other `Contract` in `Active` or `PendingTermination` state covers it
 - WHEN its availability is computed
 - THEN the `Unit` MUST be reported as available
+
+<!-- Added from gestion-de-alquileres (archived 2026-12-01). Decision, Requirement and Finding numbers, Test numbers and the R# tags
+     inside these requirements refer to that change's spec: openspec/changes/archive/2026-12-01-gestion-de-alquileres/spec.md -->
+
+### Requirement: Units Are Listed With Derived Availability
+
+Both roles MUST be able to list units with address, type and availability. Availability MUST be computed on read as
+`unit-registry/spec.md:43` defines it, and MUST NOT be stored.
+
+#### Scenario: Availability follows the contract
+
+- GIVEN a unit covered by an `Active` contract
+- WHEN that contract is ended and the list is read again
+- THEN the unit MUST show as available
+- AND no unit row MUST have been written
+
+### Requirement: A Unit Is Created and Edited
+
+Both roles MUST be able to create a property or a parking space with the required address (`Address.cs:26-30`) and to correct its
+address. Its type MUST NOT change after creation. An identical existing address MUST warn and MUST NOT refuse.
+
+#### Scenario: An identical address warns
+
+- GIVEN a unit at Alem 1258, floor 2, apartment B
+- WHEN another is entered with the same address
+- THEN a warning MUST name the existing unit
+- AND the operator MUST be able to proceed
+
+### Requirement: A Property's Address Is Chosen and Bounded
+
+The province MUST be chosen from the fixed list of Decision 49, with Santa Fe preselected, and MUST NOT be typed. Floor and apartment MUST
+stay free text within Decision 48's lengths. The postal code MUST take one of Decision 49's two forms, and a CPA's letter MUST be the
+province's.
+
+#### Scenario: The province cannot be typed
+
+- GIVEN the property form
+- WHEN it opens
+- THEN the province MUST read "Santa Fe", and every other choice MUST be one of the 24 jurisdictions
+
+#### Scenario: Floor and apartment as the agency writes them
+
+- GIVEN the floor "PB" and the apartment "Local 3"
+- WHEN the property is saved
+- THEN both MUST be written as typed
+
+#### Scenario: A property with no street number
+
+- GIVEN the number "S/N"
+- WHEN the property is saved
+- THEN it MUST be written
+
+#### Scenario: A postal code that is not one
+
+- GIVEN the postal code "23" in Santa Fe, or the CPA "X5000ABC", which is Córdoba's
+- WHEN the property is saved
+- THEN it MUST be refused beside the postal code, each with its own text
+
+## Tests
+
+1. Availability derives from `Active` and `PendingTermination`, and no unit row is written when a contract ends. (R4)
+2. A unit's type cannot change; an identical address warns without refusing. (R5)
+3. The province offers exactly the 24 jurisdictions, Santa Fe first chosen, and the port refuses any other value. (R28, Decision 49)
+4. "PB", "Local 3" and "S/N" are written as typed. (R28)
+5. "2322" and "S2324XAA" pass in Santa Fe; "23", "23222" and "abcd" are refused as malformed, and "X5000ABC" as another
+     province's, by the form and the port. (R28, Decision 49)
