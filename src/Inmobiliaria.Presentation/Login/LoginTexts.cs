@@ -28,6 +28,31 @@ public static class LoginTexts
     /// <summary>The button's text during a wait, for example "Espere 2:30" or "Espere 0:01".</summary>
     public static string Countdown(TimeSpan left) => $"Espere {Clock(left)}";
 
+    // The canvas's "Login" and "CambiarClave" (redrawn 2026-12-01).
+
+    /// <summary>Under the logo, on both windows.</summary>
+    public const string AppName = "Gestión de alquileres";
+
+    public const string Welcome = "Bienvenido";
+
+    public const string Prompt = "Ingrese con su usuario para empezar a trabajar.";
+
+    public const string ChangeTitle = "Cambiar contraseña";
+
+    /// <summary>Why the change is asked for: only the forced change, after a provisional password, opens this window.</summary>
+    public const string ChangeProvisional = "Su contraseña es provisoria. Para entrar, elija una nueva.";
+
+    public const string ChangeCancelNote = "Si cancela, vuelve al inicio de sesión: sin cambiar la contraseña no se entra.";
+
+    /// <summary>"Ingresar"; "Verificando…" while the login is checked; during a wait, the time left, which wins.</summary>
+    public static string LoginButton(bool isBusy, TimeSpan? waitLeft) =>
+        waitLeft is { } left ? Countdown(left)
+        : isBusy ? "Verificando…"
+        : "Ingresar";
+
+    /// <summary>"Cambiar contraseña", or "Cambiando…" while the new one is saved.</summary>
+    public static string ChangeButton(bool isBusy) => isBusy ? "Cambiando…" : ChangeTitle;
+
     /// <summary>Minutes and seconds, rounding a part second up, so the last second still reads 0:01.</summary>
     private static string Clock(TimeSpan time)
     {

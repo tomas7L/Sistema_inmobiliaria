@@ -1,13 +1,14 @@
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
+using Inmobiliaria.Desktop.Views;
 
 namespace Inmobiliaria.Desktop;
 
 /// <summary>
-/// The first window the bootstrap ever shows (design Decision 10). Its only job past
-/// construction is to relay <see cref="LoginViewModel.LoginSucceeded"/> into
-/// <see cref="Window.DialogResult"/>, so <c>App.xaml.cs</c> can read
-/// <see cref="LoginViewModel.SuccessResult"/> once <c>ShowDialog()</c> returns.
+/// The first window the bootstrap ever shows (design Decision 10). Past construction it relays
+/// <see cref="LoginViewModel.LoginSucceeded"/> into <see cref="Window.DialogResult"/>, so <c>App.xaml.cs</c> can read
+/// <see cref="LoginViewModel.SuccessResult"/> once <c>ShowDialog()</c> returns, and shakes the form when a login is
+/// refused (the canvas's "Login"). The password reaches the view-model through <see cref="PasswordField"/>'s binding.
 /// </summary>
 public partial class LoginWindow : Window
 {
@@ -21,6 +22,7 @@ public partial class LoginWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         _viewModel.LoginSucceeded += OnLoginSucceeded;
+        _viewModel.PropertyChanged += OnViewModelChanged;
     }
 
     private void OnLoginSucceeded(object? sender, EventArgs e)
@@ -28,13 +30,13 @@ public partial class LoginWindow : Window
         DialogResult = true;
     }
 
-    /// <summary>
-    /// <see cref="PasswordBox"/> deliberately does not support data binding (a WPF security
-    /// choice, not an oversight this project can work around), so the password value is
-    /// relayed to the ViewModel here instead.
-    /// </summary>
-    private void PasswordInput_PasswordChanged(object sender, RoutedEventArgs e)
+    /// <summary>A refusal shakes the form and puts the caret back in the password; a wait does neither.</summary>
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _viewModel.Password = ((PasswordBox)sender).Password;
+        if (e.PropertyName == nameof(LoginViewModel.ErrorMessage) && _viewModel.HasPasswordError)
+        {
+            FormShake.Shake(FormShift);
+            PasswordInput.FocusInput();
+        }
     }
 }

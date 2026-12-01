@@ -3,65 +3,82 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:local="clr-namespace:Inmobiliaria.Desktop"
         xmlns:login="clr-namespace:Inmobiliaria.Presentation.Login;assembly=Inmobiliaria.Presentation"
+        xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
         mc:Ignorable="d"
         Title="Iniciar sesión"
-        Height="300" Width="360"
+        Width="1536" Height="785"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        WindowState="Maximized"
+        Background="{DynamicResource Theme.Background}"
+        FontFamily="{StaticResource Theme.Font}"
+        FocusManager.FocusedElement="{Binding ElementName=UsernameInput}">
+    <!--
+        The login as the designer drew it (canvas "Login", 1536 x 785): the accent panel with the logo on the left, the form on
+        the right. A refusal shows in red under the password, which is outlined; a wait shows as its own card. Bound to
+        LoginViewModel; the code-behind only closes the window on success and shakes the form on a refusal.
+    -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Usuario" Margin="0,0,0,4" />
-        <TextBox Grid.Row="1"
-                 Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
-                 Margin="0,0,0,12" />
+        <views:LoginBrandPanel Grid.Column="0" />
 
-        <TextBlock Grid.Row="2" Text="Contraseña" Margin="0,0,0,4" />
-        <PasswordBox x:Name="PasswordInput"
-                     Grid.Row="3"
-                     PasswordChanged="PasswordInput_PasswordChanged"
-                     Margin="0,0,0,12" />
+        <StackPanel x:Name="Form" Grid.Column="1" Width="380" Margin="32,48" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel.RenderTransform>
+                <TranslateTransform x:Name="FormShift" />
+            </StackPanel.RenderTransform>
 
-        <StackPanel Grid.Row="4">
-            <TextBlock Text="{Binding WaitTitle}"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,2">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding WaitTitle}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <TextBlock Text="{Binding ErrorMessage}"
-                       TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static login:LoginTexts.Welcome}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource Theme.Ink}" />
+            <TextBlock Text="{x:Static login:LoginTexts.Prompt}" Margin="0,6,0,0" FontSize="15" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Theme.Muted}" />
+
+            <TextBlock Text="Usuario" Margin="0,20,0,4" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Theme.Ink2}" />
+            <Grid>
+                <TextBox x:Name="UsernameInput" Style="{StaticResource Theme.Input}" Height="46" Padding="44,0,16,0"
+                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Usuario" />
+                <!-- A person, stroked as the canvas's icons, over the input's left padding. -->
+                <Path Width="18" Height="18" Margin="15,0,0,0" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      IsHitTestVisible="False" Stroke="{DynamicResource Theme.Muted}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Data="M12,12 A4,4 0 1 0 12,4 A4,4 0 1 0 12,12 Z M4,21 C4,16.6 7.6,14 12,14 C16.4,14 20,16.6 20,21" />
+            </Grid>
+
+            <TextBlock Text="Contraseña" Margin="0,20,0,4" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Theme.Ink2}" />
+            <views:PasswordField x:Name="PasswordInput" AutomationProperties.Name="Contraseña"
+                                 Password="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
+                                 IsRevealed="{Binding IsPasswordShown}"
+                                 HasError="{Binding HasPasswordError}" />
+            <TextBlock Text="{Binding ErrorMessage}" Margin="0,4,0,0" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Theme.Bad}"
+                       Visibility="{Binding HasPasswordError, Converter={StaticResource Visible}}" />
+
+            <!-- The canvas's ".lock": too many failed attempts, with the time left on the button below. -->
+            <Border Margin="0,20,0,0" Padding="16,12" CornerRadius="18" BorderThickness="2" BorderBrush="{DynamicResource Theme.Warn}"
+                    Visibility="{Binding IsWaiting, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding WaitTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Theme.Warn}" />
+                    <TextBlock Text="{Binding ErrorMessage}" Margin="0,4,0,0" FontSize="14" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Theme.Ink}" />
+                </StackPanel>
+            </Border>
+
+            <Button Margin="0,20,0,0" Height="44" HorizontalAlignment="Stretch" FontSize="15" IsDefault="True"
+                    Style="{StaticResource Theme.PrimaryButton}" Command="{Binding LoginCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <views:BusySpinner Margin="0,0,8,0" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}" />
+                    <TextBlock Text="{Binding ButtonText}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <TextBlock Text="{x:Static login:LoginTexts.HelpFooter}" Margin="0,20,0,0" HorizontalAlignment="Center" FontSize="13"
+                       Foreground="{DynamicResource Theme.Muted}" />
         </StackPanel>
-
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{Binding ButtonText}"
-                    Command="{Binding LoginCommand}"
-                    IsDefault="True"
-                    MinWidth="90" />
-        </StackPanel>
-
-        <TextBlock Grid.Row="7"
-                   Text="{x:Static login:LoginTexts.HelpFooter}"
-                   TextWrapping="Wrap"
-                   Foreground="Gray"
-                   Margin="0,12,0,0" />
     </Grid>
 </Window>
