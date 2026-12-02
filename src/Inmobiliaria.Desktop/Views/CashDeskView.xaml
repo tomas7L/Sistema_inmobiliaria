@@ -523,8 +523,13 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="Período (opcional)" Style="{StaticResource Theme.Label}" />
-                                        <TextBox Style="{StaticResource Theme.Input}" Tag="{Binding PeriodPlaceholder}"
-                                                 Text="{Binding NamedPeriodText, UpdateSourceTrigger=LostFocus}" />
+                                        <Grid>
+                                            <TextBox x:Name="NamedPeriodBox" Style="{StaticResource Theme.Input}" Padding="44,0,16,0"
+                                                     Tag="{Binding PeriodPlaceholder}"
+                                                     Text="{Binding NamedPeriodText, UpdateSourceTrigger=LostFocus}" />
+                                            <views:MonthPickerButton HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                                     Target="{Binding ElementName=NamedPeriodBox}" />
+                                        </Grid>
                                         <TextBlock Text="Vacío: se cobra el más viejo que se debe." Style="{StaticResource FieldHint}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
