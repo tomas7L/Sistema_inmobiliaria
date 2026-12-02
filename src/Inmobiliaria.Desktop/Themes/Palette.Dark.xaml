@@ -1,0 +1,33 @@
+<!--
+    The dark palette of the designer's canvas (caja.css, ".t-dark"), with the same keys as Palette.Light.xaml, which it
+    replaces at run time when this PC chooses dark (ThemeSwitcher). The tinted backgrounds keep the light palette's alpha.
+    Text on the blue (the menu's chosen entry, the steps) stays white in both themes, as the canvas draws it.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Theme.Background" Color="#12161F" />
+    <SolidColorBrush x:Key="Theme.Surface" Color="#1A1F2B" />
+    <SolidColorBrush x:Key="Theme.Surface2" Color="#1A1F2B" />
+    <SolidColorBrush x:Key="Theme.Ink" Color="#EFF1F6" />
+    <SolidColorBrush x:Key="Theme.Ink2" Color="#C8CDD9" />
+    <SolidColorBrush x:Key="Theme.Muted" Color="#9BA3B4" />
+    <SolidColorBrush x:Key="Theme.Line" Color="#2C3342" />
+    <SolidColorBrush x:Key="Theme.OnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Theme.Select" Color="#2A3160" />
+    <SolidColorBrush x:Key="Theme.Ok" Color="#6BC494" />
+    <SolidColorBrush x:Key="Theme.OkBack" Color="#246BC494" />
+    <SolidColorBrush x:Key="Theme.Warn" Color="#E0A863" />
+    <SolidColorBrush x:Key="Theme.WarnBack" Color="#29E0A863" />
+    <SolidColorBrush x:Key="Theme.Bad" Color="#EE8F87" />
+    <SolidColorBrush x:Key="Theme.BadBack" Color="#24EE8F87" />
+    <SolidColorBrush x:Key="Theme.Field" Color="#0D1017" />
+    <SolidColorBrush x:Key="Theme.FieldLine" Color="#9BA3B4" />
+    <SolidColorBrush x:Key="Theme.Button" Color="#1B27C4" />
+    <SolidColorBrush x:Key="Theme.ButtonLine" Color="#4A56E0" />
+    <SolidColorBrush x:Key="Theme.ButtonHover" Color="#2431D6" />
+    <SolidColorBrush x:Key="Theme.Focus" Color="#6A75EE" />
+    <SolidColorBrush x:Key="Theme.NavOn" Color="#1B27C4" />
+    <SolidColorBrush x:Key="Theme.Accent" Color="#07109B" />
+    <SolidColorBrush x:Key="Theme.LogoRing" Color="#EFF1F6" />
+    <SolidColorBrush x:Key="Theme.NavHoverIcon" Color="#AEB6FF" />
+</ResourceDictionary>

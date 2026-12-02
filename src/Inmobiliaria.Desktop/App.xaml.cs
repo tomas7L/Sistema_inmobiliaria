@@ -51,6 +51,9 @@ public partial class App : Application
     // Cerrar sesión (limite-de-intentos-de-login, design D5).
     private LoginGate? _loginGate;
 
+    /// <summary>Light or dark, as this PC chose; painted before the login so it opens in the chosen theme.</summary>
+    private readonly ThemeSwitcher _themes = new(ThemeSwitcher.ThisPc());
+
     // async void is deliberate here, not an oversight: WPF's own lifecycle methods
     // (OnStartup/OnExit) return void and have no caller to await them — the well-established
     // pattern for a WPF composition root that must await anything during startup. Every
@@ -69,6 +72,9 @@ public partial class App : Application
         // fixed message OperationRunner shows, never the exception's text. Once the shell is up the window
         // stays open; before it, the application ends.
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        _themes.ApplySaved();
+        WindowFrame.DressEveryWindow(() => _themes.Current);
 
         var endpoint = LoadConnectionEndpoint();
 
@@ -123,7 +129,7 @@ public partial class App : Application
         {
             var authenticator = _serviceProvider!.GetRequiredService<IAuthenticator>();
             var loginViewModel = new LoginViewModel(authenticator, loginGate);
-            var loginWindow = new LoginWindow(loginViewModel);
+            var loginWindow = new LoginWindow(loginViewModel) { Title = WindowTitle };
 
             var loginDialogResult = loginWindow.ShowDialog();
 
@@ -139,7 +145,7 @@ public partial class App : Application
             {
                 var passwordService = new PostgresPasswordService(success.Factory, success.Session);
                 var changeViewModel = new ChangePasswordViewModel(passwordService, success.Session, isForced: true);
-                var changeWindow = new ChangePasswordWindow(changeViewModel);
+                var changeWindow = new ChangePasswordWindow(changeViewModel) { Title = WindowTitle };
 
                 var changeDialogResult = changeWindow.ShowDialog();
                 stage = LoginBootstrap.AfterForcedPasswordChange(succeeded: changeDialogResult == true);
@@ -335,11 +341,14 @@ public partial class App : Application
                 new RunningWork(indicesViewModel.Runner),
                 new RunningWork(adjustmentsViewModel.Runner),
             ];
-            var shellViewModel = new ShellViewModel(session, settingsProblems, pendingWork.OfType<IPendingWork>().ToList());
+            var shellViewModel = new ShellViewModel(session, settingsProblems, pendingWork.OfType<IPendingWork>().ToList(), _themes);
 
             mainWindow = new MainWindow(
                 shellViewModel, cashDeskViewModel, recentViewModel, voidingViewModel, goLiveViewModel, usersViewModel,
-                moraViewModel, noticesViewModel, contractsViewModel, partiesViewModel, unitsViewModel, indicesViewModel, adjustmentsViewModel);
+                moraViewModel, noticesViewModel, contractsViewModel, partiesViewModel, unitsViewModel, indicesViewModel, adjustmentsViewModel)
+            {
+                Title = WindowTitle,
+            };
             MainWindow = mainWindow;
             // ShutdownMode is OnExplicitShutdown (App.xaml) precisely so that closing
             // LoginWindow or ChangePasswordWindow mid-bootstrap never ends the process before
@@ -433,6 +442,11 @@ public partial class App : Application
     /// <c>Agency:Name</c>, which notices are signed with, or null when it is not set: the Avisos screen then says so and
     /// does not send (notificaciones). Read apart from the rest of the section, so a missing logo does not stop notices.
     /// </summary>
+    /// <summary>The bar of every window names the agency (Tomás, 2026-12-01), or the application while none is configured.</summary>
+    private static string WindowTitle => _windowTitle ??= LoadAgencyName() ?? LoginTexts.AppName;
+
+    private static string? _windowTitle;
+
     private static string? LoadAgencyName()
     {
         try

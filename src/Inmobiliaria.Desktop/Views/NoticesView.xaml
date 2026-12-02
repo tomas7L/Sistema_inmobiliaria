@@ -341,7 +341,7 @@
                         <StackPanel>
                             <TextBlock Text="Dirección de Gmail" Style="{StaticResource Theme.Label}" />
                             <TextBox Style="{StaticResource Theme.Input}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="{Binding AddressError}" Style="{StaticResource Theme.ErrorText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                            <TextBlock Text="{Binding AddressError}" Style="{StaticResource Theme.FieldErrorText}" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Visibility="{Binding AddressError, Converter={StaticResource Set}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="12,0,0,0">

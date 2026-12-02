@@ -144,7 +144,7 @@
                                     </TextBox.InputBindings>
                                 </TextBox>
                             </DockPanel>
-                            <TextBlock Text="{Binding StartingNumberError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                            <TextBlock Text="{Binding StartingNumberError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0"
                                        Visibility="{Binding StartingNumberError, Converter={StaticResource Set}}" />
 
                             <Border Style="{StaticResource AlertInfo}" Margin="0,14,0,0">

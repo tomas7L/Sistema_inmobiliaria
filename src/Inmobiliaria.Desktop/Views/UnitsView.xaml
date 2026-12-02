@@ -319,14 +319,14 @@
                                         <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Sarmiento"
                                                  Text="{Binding Street, UpdateSourceTrigger=PropertyChanged}"
                                                  views:FieldError.Text="{Binding Errors[Street]}" />
-                                        <TextBlock Text="{Binding Errors[Street]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding Errors[Street]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Número " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                         <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: 201 o S/N"
                                                  Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}"
                                                  views:FieldError.Text="{Binding Errors[Number]}" />
-                                        <TextBlock Text="{Binding Errors[Number]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding Errors[Number]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                         <!-- Hidden while the error already says it. -->
                                         <TextBlock Text="Si no tiene, escriba S/N." Style="{StaticResource Theme.Hint}" Margin="0,6,0,0"
                                                    Visibility="{Binding Errors[Number], Converter={StaticResource Set}, ConverterParameter=invert}" />
@@ -344,14 +344,14 @@
                                         <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: PB o 1°"
                                                  Text="{Binding Floor, UpdateSourceTrigger=PropertyChanged}"
                                                  views:FieldError.Text="{Binding Errors[Floor]}" />
-                                        <TextBlock Text="{Binding Errors[Floor]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding Errors[Floor]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Departamento o local" Style="{StaticResource Theme.Label}" />
                                         <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Dpto A o Local 3"
                                                  Text="{Binding Apartment, UpdateSourceTrigger=PropertyChanged}"
                                                  views:FieldError.Text="{Binding Errors[Apartment]}" />
-                                        <TextBlock Text="{Binding Errors[Apartment]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding Errors[Apartment]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                     </StackPanel>
                                 </Grid>
 
@@ -360,20 +360,20 @@
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Sunchales"
                                              Text="{Binding City, UpdateSourceTrigger=PropertyChanged}"
                                              views:FieldError.Text="{Binding Errors[City]}" />
-                                    <TextBlock Text="{Binding Errors[City]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding Errors[City]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="4" Grid.Column="2">
                                     <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Provincia " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                     <ComboBox Style="{StaticResource Theme.Dropdown}" ItemsSource="{Binding Provinces}"
                                               SelectedItem="{Binding Province}" views:FieldError.Text="{Binding Errors[Province]}" />
-                                    <TextBlock Text="{Binding Errors[Province]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding Errors[Province]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="4" Grid.Column="4">
                                     <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Código postal " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="2322 o S2322ABC"
                                              Text="{Binding PostalCode, UpdateSourceTrigger=PropertyChanged}"
                                              views:FieldError.Text="{Binding Errors[PostalCode]}" />
-                                    <TextBlock Text="{Binding Errors[PostalCode]}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding Errors[PostalCode]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="{Binding RefusalMessage}" Style="{StaticResource Theme.ErrorText}" Margin="0,12,0,0" />
@@ -386,13 +386,14 @@
                     <!-- The summary, under the cards on this screen's canvas (spec Requirement 27). -->
                     <Border Style="{StaticResource Notice}" Tag="bad" Margin="0,12,0,0"
                             Visibility="{Binding Errors.Summary, Converter={StaticResource Set}}">
-                        <DockPanel>
+                        <!-- Centred in its box (Tomás, 2026-12-01), unlike the canvas's left-aligned ".alert". -->
+                        <DockPanel HorizontalAlignment="Center">
                             <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
                                     <Path Style="{StaticResource NoticeIcon}" Data="M3,12 A9,9 0 1 1 21,12 A9,9 0 1 1 3,12 Z M12,7.5 V12.5 M12,16 V16.5" />
                                 </Canvas>
                             </Viewbox>
-                            <TextBlock Text="{Binding Errors.Summary}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Errors.Summary}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
 

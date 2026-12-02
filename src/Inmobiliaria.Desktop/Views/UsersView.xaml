@@ -72,7 +72,7 @@
                 <StackPanel>
                     <TextBlock Text="Nuevo empleado" Style="{StaticResource Theme.CardTitle}" />
                     <Border Style="{StaticResource AlertBad}" Margin="0,0,0,12" Visibility="{Binding HasFormErrors, Converter={StaticResource Shown}}">
-                        <TextBlock TextWrapping="Wrap"><Run Text="No se pudo guardar:" FontWeight="Bold" /><Run Text=" revise los datos marcados." /></TextBlock>
+                        <TextBlock TextWrapping="Wrap" TextAlignment="Center"><Run Text="No se pudo guardar:" FontWeight="Bold" /><Run Text=" revise los datos marcados." /></TextBlock>
                     </Border>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -85,7 +85,7 @@
                             <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: marcela.diaz"
                                      Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}"
                                      views:FieldError.Text="{Binding UsernameError}" />
-                            <TextBlock Text="{Binding UsernameError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                            <TextBlock Text="{Binding UsernameError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0"
                                        Visibility="{Binding UsernameError, Converter={StaticResource Set}}" />
                             <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Text="Entre 3 y 30 caracteres: letras sin tilde (se permite la ñ), números, punto o guion bajo. Empieza con una letra." />
@@ -95,7 +95,7 @@
                             <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Marcela Díaz"
                                      Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}"
                                      views:FieldError.Text="{Binding DisplayNameError}" />
-                            <TextBlock Text="{Binding DisplayNameError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0"
+                            <TextBlock Text="{Binding DisplayNameError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0"
                                        Visibility="{Binding DisplayNameError, Converter={StaticResource Set}}" />
                             <TextBlock Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Text="Un nombre de usuario ya usado no se puede volver a asignar." />

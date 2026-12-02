@@ -338,14 +338,14 @@
                                 <TextBox Style="{StaticResource Theme.Input}" Tag="dd/mm/aaaa"
                                          Text="{Binding NoticeDateText, UpdateSourceTrigger=PropertyChanged}"
                                          views:FieldError.Text="{Binding NoticeDateError}" />
-                                <TextBlock Text="{Binding NoticeDateError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding NoticeDateError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Width="220" Margin="16,0,0,0">
                                 <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Fecha de desocupación " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                 <TextBox Style="{StaticResource Theme.Input}" Tag="dd/mm/aaaa"
                                          Text="{Binding MoveOutDateText, UpdateSourceTrigger=PropertyChanged}"
                                          views:FieldError.Text="{Binding MoveOutDateError}" />
-                                <TextBlock Text="{Binding MoveOutDateError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding MoveOutDateError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                             </StackPanel>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Theme.Hint}" Margin="0,12,0,0"
@@ -393,7 +393,7 @@
                         <TextBox Style="{StaticResource TextArea}" Tag="Por ejemplo: el inquilino decidió quedarse"
                                  Text="{Binding ChangeReason, UpdateSourceTrigger=PropertyChanged}"
                                  views:FieldError.Text="{Binding ChangeReasonError}" />
-                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                         <TextBlock Text="El motivo queda guardado con su nombre y la fecha." Style="{StaticResource Theme.Hint}" Margin="0,12,0,0" />
                     </StackPanel>
                 </Border>
@@ -440,13 +440,13 @@
                                              IsChecked="{Binding EndReason, Converter={StaticResource Equals}, ConverterParameter={x:Static leasing:EndReason.MutualAgreement}}" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding EndReasonError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding EndReasonError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                         <StackPanel Width="220" HorizontalAlignment="Left" Margin="0,12,0,0">
                             <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Fecha de fin " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                             <TextBox Style="{StaticResource Theme.Input}" Tag="dd/mm/aaaa"
                                      Text="{Binding EndDateText, UpdateSourceTrigger=PropertyChanged}"
                                      views:FieldError.Text="{Binding EndDateError}" />
-                            <TextBlock Text="{Binding EndDateError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding EndDateError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                         </StackPanel>
                         <TextBlock Style="{StaticResource Theme.Hint}" Margin="0,12,0,0"
                                    Text="La fecha de fin no puede ser posterior a hoy ni anterior al inicio del contrato. La deuda no impide terminarlo." />
@@ -516,7 +516,7 @@
                         <TextBox Style="{StaticResource TextArea}" Tag="Por ejemplo: el inquilino decidió quedarse"
                                  Text="{Binding ChangeReason, UpdateSourceTrigger=PropertyChanged}"
                                  views:FieldError.Text="{Binding ChangeReasonError}" />
-                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                         <TextBlock Text="El motivo queda guardado con su nombre y la fecha." Style="{StaticResource Theme.Hint}" Margin="0,12,0,0" />
                     </StackPanel>
                 </Border>
@@ -554,7 +554,7 @@
                         <TextBox Style="{StaticResource TextArea}" Tag="Por ejemplo: se cargó dos veces"
                                  Text="{Binding ChangeReason, UpdateSourceTrigger=PropertyChanged}"
                                  views:FieldError.Text="{Binding ChangeReasonError}" />
-                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding ChangeReasonError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                         <TextBlock Text="El motivo queda guardado con su nombre y la fecha. Si lo deja vacío o solo con espacios, no se puede continuar."
                                    Style="{StaticResource Theme.Hint}" TextWrapping="Wrap" Margin="0,12,0,0" />
                     </StackPanel>

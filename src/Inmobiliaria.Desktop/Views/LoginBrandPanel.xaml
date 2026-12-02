@@ -6,7 +6,7 @@
         The left half of the canvas's "Login" and "CambiarClave": the accent panel with the agency's logo on a white disc and the
         application's name. The disc stays white in every theme, because the logo is drawn on white.
     -->
-    <Border Background="{DynamicResource Theme.Button}" BorderBrush="{DynamicResource Theme.Ink}" BorderThickness="0,0,2,0"
+    <Border Background="{DynamicResource Theme.Accent}" BorderBrush="{DynamicResource Theme.Ink}" BorderThickness="0,0,2,0"
             Padding="40,64">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
             <Grid Width="280" Height="280">
