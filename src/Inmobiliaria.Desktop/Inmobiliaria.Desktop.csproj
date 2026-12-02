@@ -5,6 +5,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UserSecretsId>67835c18-c2f2-420a-8fa0-1cbaa5bef210</UserSecretsId>
+    <!-- The executable's own icon (Explorer, shortcuts, a pinned taskbar entry); the open window takes the PNG at run time. -->
+    <ApplicationIcon>Assets\agency-logo.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
