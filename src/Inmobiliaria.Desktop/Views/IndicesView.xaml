@@ -352,7 +352,7 @@
                                 <TextBlock Text="{Binding CorrectionDone}" TextWrapping="Wrap" />
                             </Border>
                             <StackPanel Margin="0,12,0,0" Visibility="{Binding DoneAdjustments.Count, Converter={StaticResource Set}}">
-                                <TextBlock Text="Ningún alquiler cambió. Si corresponde, corrija el último ajuste de cada contrato desde Ajustes de alquiler:"
+                                <TextBlock Text="Ningún alquiler cambió. Si corresponde, corrija el último ajuste de cada contrato desde Contratos, en su pestaña &quot;Historial de ajustes&quot;:"
                                            Style="{StaticResource Theme.Label}" TextWrapping="Wrap" />
                                 <ItemsControl ItemsSource="{Binding DoneAdjustments}">
                                     <ItemsControl.ItemTemplate>
