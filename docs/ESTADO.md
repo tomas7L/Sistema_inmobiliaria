@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-02, con #186 a #191 mergeados y "Limpiar" en un PR abierto_
+_Última actualización: 2026-12-02, con #186 a #191 mergeados #192 ("Limpiar") mergeado y el ícono del `.exe` en un PR abierto_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -15,8 +15,7 @@ sin cambios (#187), el login y el cambio de contraseña al lienzo (#189, #190) y
 
 ## Próximos pasos
 
-1. **"Limpiar" en la Caja, paso 1, hecho y probado en vivo el 02/12** (botón, Esc y el aviso "Esc limpia la búsqueda."): va
-   en un PR junto con este `ESTADO.md`; falta que Tomás lo mergee. Engram `decisions/caja-limpiar`.
+1. **"Limpiar" en la Caja, paso 1:** mergeado en #192. Engram `decisions/caja-limpiar`.
 2. **Índices queda como está (02/12):** no hay prueba pendiente. Su mamá calcula el ajuste a mano con la calculadora de Clarín; el
    sistema hace la misma cuenta por detrás. Las dos mejoras (qué contratos usa cada índice, traer el valor desde Ajustes) no se
    pidieron.
@@ -27,8 +26,8 @@ sin cambios (#187), el login y el cambio de contraseña al lienzo (#189, #190) y
 6. **Facturación electrónica con ARCA: proyecto aparte, pago, después de la carga inicial** (dicho a Nicolás en la reunión).
    Hoy él factura a mano en el portal de ARCA. Qué implica y quién factura según el contador:
    `openspec/domain/respuestas-del-dueno.md` §10 y Engram `discovery/arca-invoicing-and-pricing`. Antes de diseñar, el contador.
-7. **Antes de instalar en la inmobiliaria:** el ícono de la barra de tareas (convertir el logo a `.ico` y ponerlo como
-   `ApplicationIcon`), y la lista de puesta en marcha de abajo.
+7. **Antes de instalar en la inmobiliaria:** la lista de puesta en marcha de abajo. El ícono del `.exe`
+   (`Assets/agency-logo.ico`, `ApplicationIcon`) está hecho el 02/12 y espera merge.
 
 ## Pendientes / bloqueos
 
@@ -89,7 +88,7 @@ dotnet test Inmobiliaria.Core.slnf --configuration Release
 dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructure -s src/Inmobiliaria.Infrastructure
 ```
 
-Esperado en `develop` con "Limpiar" mergeado: **Domain 868 y Presentation 926 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
+Esperado en `develop` (#192): **Domain 868 y Presentation 926 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
 se corrió completa con Docker el 2026-12-01 sobre #187 (965 pasados, 7 m 32 s); #188 a #191 no la tocan. El modelo en sintonía con
 `20261113165451_RevokeSupabaseApiRoles`.
 
