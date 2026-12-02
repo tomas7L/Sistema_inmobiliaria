@@ -48,12 +48,21 @@
                 </Border.Effect>
                 <StackPanel>
                     <DockPanel Margin="0,0,0,10">
-                        <Button Content="‹" DockPanel.Dock="Left" Width="32" Padding="0" FontSize="16"
+                        <!-- Drawn chevrons, not the "‹" "›" characters: a glyph sits on the text baseline, below the circle's centre. -->
+                        <Button DockPanel.Dock="Left" Width="32" Padding="0"
                                 Style="{StaticResource Theme.SmallGhostButton}" ToolTip="Año anterior"
-                                Command="{Binding PreviousYearCommand}" />
-                        <Button Content="›" DockPanel.Dock="Right" Width="32" Padding="0" FontSize="16"
+                                Command="{Binding PreviousYearCommand}">
+                            <Path Data="M6,1 L1,6 L6,11" Width="7" Height="12" Stretch="None" Margin="0,0,1,0"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Button>
+                        <Button DockPanel.Dock="Right" Width="32" Padding="0"
                                 Style="{StaticResource Theme.SmallGhostButton}" ToolTip="Año siguiente"
-                                Command="{Binding NextYearCommand}" />
+                                Command="{Binding NextYearCommand}">
+                            <Path Data="M1,1 L6,6 L1,11" Width="7" Height="12" Stretch="None" Margin="1,0,0,0"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Button>
                         <TextBlock Text="{Binding Year}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Theme.Ink}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </DockPanel>
