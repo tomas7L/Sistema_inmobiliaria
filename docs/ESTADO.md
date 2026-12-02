@@ -44,7 +44,9 @@ sin cambios (#187), el login y el cambio de contraseña al lienzo (#189, #190) y
   ya no la necesite.
 - **Producción no tiene backups** (plan gratis de Supabase). Pro (USD 25/mes) recomendado con convicción fuerte. Engram
   `decisions/notificaciones-c-and-pro`.
-- **Transferir el proyecto de Supabase a una organización de Volkode antes de cargar datos reales** (`plan/remaining-work-panorama`).
+- **Pasar el proyecto de producción a una cuenta de Supabase a nombre de Nicolás, antes de cargar datos reales**, con Volkode
+  invitado como miembro (recomendado el 02/12, en lugar de una organización de Volkode). Se le propone en la reunión
+  (`lectura-reunion-nicolas.md`, Supabase Pro). No transferir nada antes.
 - **Al instalar, todas las PC se actualizan juntas**, y conviene borrar `%LOCALAPPDATA%\SistemaInmobiliaria\logs` en la PC de la
   inmobiliaria (puede tener contraseñas de antes de #81). El tema de cada PC vive en `%LOCALAPPDATA%\SistemaInmobiliaria\tema.txt`.
 - **`carga-inicial` tiene que rechazar saldos iniciales negativos** (`archive/2026-12-01-gestion-de-alquileres/tasks.md`, 5.11).
