@@ -34,6 +34,7 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         _onChosen = onChosen;
         _canChoose = canChoose ?? (() => true);
         SearchCommand = new AsyncRelayCommand(SearchAsync, CanSearch);
+        ClearCommand = new RelayCommand(Clear, () => !Runner.IsBusy);
         // Concurrent on purpose: a choice still waiting on a slow database must not hold the next one; the
         // owner cancels the earlier choice (S3b review).
         ChooseCommand = new AsyncRelayCommand<AccountRow>(
@@ -48,6 +49,9 @@ public sealed partial class AccountPickerViewModel : ObservableObject
     public IAsyncRelayCommand SearchCommand { get; }
 
     public IAsyncRelayCommand<AccountRow> ChooseCommand { get; }
+
+    /// <summary>"Limpiar" and Esc: the search as it was when the screen opened. Off while a search runs.</summary>
+    public IRelayCommand ClearCommand { get; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SearchCommand))]
@@ -87,6 +91,21 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         ResultsText = Results.Count == 0 ? null : DeskTexts.AccountsFound(Results.Count);
     }
 
+    private void Clear()
+    {
+        if (Runner.IsBusy)
+        {
+            // A running search would fill the list again when it answers.
+            return;
+        }
+
+        SearchText = string.Empty;
+        Results.Clear();
+        NoResultsMessage = null;
+        ResultsText = null;
+        Runner.ErrorMessage = null;
+    }
+
     private Task ChooseAsync(AccountRow? row) =>
         row is null || !_canChoose() ? Task.CompletedTask : _onChosen(row.Listing);
 
@@ -95,6 +114,7 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         if (e.PropertyName == nameof(OperationRunner.IsBusy))
         {
             SearchCommand.NotifyCanExecuteChanged();
+            ClearCommand.NotifyCanExecuteChanged();
         }
     }
 }
