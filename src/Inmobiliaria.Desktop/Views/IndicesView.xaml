@@ -68,6 +68,8 @@
         <!-- An index of the list on the left: name and source; the chosen one in the selection colour, outlined. -->
         <Style x:Key="IndexItem" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand" />
+            <!-- The theme's ink: left to WPF, the name took the system's black and vanished on dark (2026-12-01). -->
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Ink}" />
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -393,7 +395,7 @@
                                         </Canvas>
                                     </Viewbox>
                                 </Grid>
-                                <TextBlock Text="{Binding PeriodError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding PeriodError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Margin="0,16,0,0">
                                 <TextBlock Text="Nivel publicado" Style="{StaticResource Theme.Label}" />
@@ -404,7 +406,7 @@
                                     <TextBlock Text="{Binding LevelPrefix}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0"
                                                FontSize="15" Foreground="{DynamicResource Theme.Muted}" IsHitTestVisible="False" />
                                 </Grid>
-                                <TextBlock Text="{Binding LevelError}" Style="{StaticResource Theme.ErrorText}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding LevelError}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                 <Button Content="Cancelar" Style="{StaticResource Theme.GhostButton}" Command="{Binding ClearFormCommand}"
@@ -431,7 +433,8 @@
                                 <Run Text="Valores guardados de " /><Run Text="{Binding SelectedIndex.Name, Mode=OneWay}" />
                             </TextBlock>
                             <DataGrid Grid.Row="1" Style="{StaticResource Theme.Table}" ItemsSource="{Binding Values}"
-                                      SelectedItem="{Binding Editing, Mode=OneWay}" VerticalScrollBarVisibility="Auto">
+                                      SelectedItem="{Binding Editing, Mode=OneWay}" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="PERÍODO" Width="1*" MinWidth="80">
                                         <DataGridTemplateColumn.CellTemplate>

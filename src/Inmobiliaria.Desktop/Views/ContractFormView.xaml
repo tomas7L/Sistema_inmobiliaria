@@ -138,7 +138,7 @@
         </Style>
 
         <!-- A field's error, under it; collapsed while there is none. -->
-        <Style x:Key="FieldError" TargetType="TextBlock" BasedOn="{StaticResource Theme.ErrorText}">
+        <Style x:Key="FieldError" TargetType="TextBlock" BasedOn="{StaticResource Theme.FieldErrorText}">
             <Setter Property="Margin" Value="0,4,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Style.Triggers>
@@ -288,13 +288,14 @@
         </Border>
         <Border Style="{StaticResource Notice}" Tag="bad" Margin="0,12,0,0"
                 Visibility="{Binding Errors.Summary, Converter={StaticResource SetShown}}">
-            <DockPanel>
+            <!-- Centred in its box (Tomás, 2026-12-01), unlike the canvas's left-aligned ".alert". -->
+            <DockPanel HorizontalAlignment="Center">
                 <Viewbox Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,12,0" DockPanel.Dock="Left">
                     <Canvas Width="24" Height="24">
                         <Path Style="{StaticResource NoticeIcon}" Data="M3,12 A9,9 0 1 1 21,12 A9,9 0 1 1 3,12 Z M12,7.5 V12.5 M12,16 V16.5" />
                     </Canvas>
                 </Viewbox>
-                <TextBlock Text="{Binding Errors.Summary}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Errors.Summary}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
             </DockPanel>
         </Border>
 

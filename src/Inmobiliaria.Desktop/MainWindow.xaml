@@ -11,6 +11,11 @@
     <Window.Resources>
         <views:NavigationIconConverter x:Key="NavIcon" />
         <views:UpperCaseConverter x:Key="Upper" />
+        <BooleanToVisibilityConverter x:Key="Visible" />
+
+        <!-- The theme entry's icons: the moon offers dark, the sun offers light. -->
+        <Geometry x:Key="MoonIcon">M20,14.5 A8,8 0 1 1 9.5,4 A6.5,6.5 0 0 0 20,14.5 Z</Geometry>
+        <Geometry x:Key="SunIcon">M12,8 A4,4 0 1 1 12,16 A4,4 0 1 1 12,8 Z M12,2 V4 M12,20 V22 M2,12 H4 M20,12 H22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9</Geometry>
 
         <!-- The entries grouped under the canvas's headings; the grouping is the entry's own (NavigationEntry.Group). -->
         <CollectionViewSource x:Key="GroupedNavigation" Source="{Binding Navigation}">
@@ -49,7 +54,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Circle" Property="Background" Value="{DynamicResource Theme.Select}" />
-                                <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.NavOn}" />
+                                <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.NavHoverIcon}" />
                             </Trigger>
                             <!-- The canvas's aria-current: the menu's blue, white words. -->
                             <Trigger Property="IsSelected" Value="True">
@@ -70,7 +75,7 @@
             </Setter>
         </Style>
 
-        <!-- Cerrar sesión, at the foot: an entry like the others that opens nothing. -->
+        <!-- Cerrar sesión and the theme, at the foot: entries like the others that open nothing; the icon is the Tag. -->
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -83,7 +88,7 @@
                                         Background="{DynamicResource Theme.Surface}" BorderBrush="{DynamicResource Theme.Line}">
                                     <Viewbox Width="16" Height="16">
                                         <Canvas Width="24" Height="24">
-                                            <Path x:Name="Icon" Data="{Binding Converter={StaticResource NavIcon}, ConverterParameter=logout}"
+                                            <Path x:Name="Icon" Data="{TemplateBinding Tag}"
                                                   Stroke="{DynamicResource Theme.Ink2}" StrokeThickness="1.6"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                         </Canvas>
@@ -96,7 +101,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Circle" Property="Background" Value="{DynamicResource Theme.Select}" />
-                                <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.NavOn}" />
+                                <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.NavHoverIcon}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Theme.Ink}" />
@@ -115,12 +120,31 @@
                 BorderBrush="{DynamicResource Theme.Line}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <Border DockPanel.Dock="Top" Style="{StaticResource Theme.Card}" Padding="10,8" Margin="0,0,0,2">
-                    <Image Source="pack://siteoforigin:,,,/Assets/agency-logo.png" Width="70" Height="70"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <!-- The canvas's ".logo": on dark, a light disc rings the logo (the canvas's logo-ring); on light it is clear. -->
+                    <Grid Width="76" Height="76">
+                        <Ellipse Fill="{DynamicResource Theme.LogoRing}" />
+                        <Image Source="pack://siteoforigin:,,,/Assets/agency-logo.png" Width="70" Height="70"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
                 </Border>
 
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource NavButton}" Content="{Binding LogOutText}"
+                        Tag="{Binding Converter={StaticResource NavIcon}, ConverterParameter=logout}"
                         Command="{Binding LogOutCommand}" Margin="0,8,0,0" />
+                <!-- Light or dark, for this PC (Tomás, 2026-12-01), right above Cerrar sesión. -->
+                <Button DockPanel.Dock="Bottom" Content="{Binding ThemeText}" Command="{Binding ToggleThemeCommand}" Margin="0,4,0,0"
+                        Visibility="{Binding IsThemeOffered, Converter={StaticResource Visible}}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+                            <Setter Property="Tag" Value="{StaticResource MoonIcon}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                    <Setter Property="Tag" Value="{StaticResource SunIcon}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
                 <!-- Asked only with work pending on a screen (12.3d, Tomás 2026-11-16). -->
                 <Border DockPanel.Dock="Bottom" CornerRadius="14" Padding="12,10" Margin="0,8,0,0" BorderThickness="1"
                         Background="{DynamicResource Theme.WarnBack}" BorderBrush="{DynamicResource Theme.Warn}">

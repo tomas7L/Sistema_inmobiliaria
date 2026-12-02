@@ -26,4 +26,10 @@
     <SolidColorBrush x:Key="Theme.ButtonHover" Color="#0B17BD" />
     <SolidColorBrush x:Key="Theme.Focus" Color="#07109B" />
     <SolidColorBrush x:Key="Theme.NavOn" Color="#07109B" />
+    <!-- The login's panel (the canvas's accent), the same blue in both themes. -->
+    <SolidColorBrush x:Key="Theme.Accent" Color="#07109B" />
+    <!-- The disc behind the menu's logo (the canvas's logo-ring): none on light. -->
+    <SolidColorBrush x:Key="Theme.LogoRing" Color="Transparent" />
+    <!-- A menu icon under the mouse (the canvas's hv-ic). -->
+    <SolidColorBrush x:Key="Theme.NavHoverIcon" Color="#07109B" />
 </ResourceDictionary>

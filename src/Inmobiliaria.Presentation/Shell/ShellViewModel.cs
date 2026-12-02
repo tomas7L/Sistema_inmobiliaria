@@ -13,8 +13,12 @@ namespace Inmobiliaria.Presentation.Shell;
 public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IReadOnlyList<IPendingWork> _pendingWork;
+    private readonly IThemeSwitcher? _themes;
 
-    public ShellViewModel(IUserSession session, IReadOnlyList<string> settingsProblems, IReadOnlyList<IPendingWork>? pendingWork = null)
+    /// <param name="themes">Paints and remembers the theme on this PC; without it the menu offers no theme.</param>
+    public ShellViewModel(
+        IUserSession session, IReadOnlyList<string> settingsProblems, IReadOnlyList<IPendingWork>? pendingWork = null,
+        IThemeSwitcher? themes = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(settingsProblems);
@@ -28,6 +32,26 @@ public sealed partial class ShellViewModel : ObservableObject
         LogOutCommand = new RelayCommand(LogOut);
         ConfirmLogOutCommand = new RelayCommand(EndSession);
         CancelLogOutCommand = new RelayCommand(() => LogOutWarning = null);
+        _themes = themes;
+        ToggleThemeCommand = new RelayCommand(ToggleTheme, () => _themes is not null);
+    }
+
+    /// <summary>Whether the menu shows the theme entry, above "Cerrar sesión".</summary>
+    public bool IsThemeOffered => _themes is not null;
+
+    public bool IsDarkTheme => _themes?.Current == AppTheme.Dark;
+
+    /// <summary>The theme entry names the one it switches to.</summary>
+    public string ThemeText => IsDarkTheme ? "Modo claro" : "Modo oscuro";
+
+    /// <summary>Switches to the other theme at once, on every screen, and this PC remembers it.</summary>
+    public IRelayCommand ToggleThemeCommand { get; }
+
+    private void ToggleTheme()
+    {
+        _themes!.Apply(IsDarkTheme ? AppTheme.Light : AppTheme.Dark);
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeText));
     }
 
     /// <summary>The sidebar's last entry, for both roles (12.3d; Mateo's guide: it returns to the login).</summary>

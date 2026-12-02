@@ -562,7 +562,7 @@
                                         <TextBlock Text="Puede ser negativo si resta." Style="{StaticResource FieldHint}" />
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Text="{Binding InputProblem}" Style="{StaticResource Theme.ErrorText}" Margin="0,8,0,0"
+                                <TextBlock Text="{Binding InputProblem}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,8,0,0"
                                            Visibility="{Binding InputProblem, Converter={StaticResource Set}}" />
                             </StackPanel>
                         </Border>
