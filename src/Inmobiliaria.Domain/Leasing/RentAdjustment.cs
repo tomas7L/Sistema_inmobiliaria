@@ -95,10 +95,11 @@ public sealed class RentAdjustment
     }
 
     /// <summary>
-    /// The one factory that produces a confirmed adjustment, and the single
-    /// <see cref="decimal.Truncate(decimal)"/> site in the whole pipeline (design Decision 4):
-    /// every intermediate value up to <paramref name="proposal"/> stays untruncated `decimal`,
-    /// and this is where a whole peso is finally assigned.
+    /// The one factory that produces a confirmed adjustment, and the only place the canon written
+    /// to the contract is truncated (design Decision 4): every intermediate value up to
+    /// <paramref name="proposal"/> stays untruncated `decimal`, and this is where a whole peso is
+    /// finally assigned. <see cref="AdjustmentProposal.TruncatedNewCanon"/> truncates too, but only
+    /// a copy shown to the operator; it is never what gets written.
     /// </summary>
     public static RentAdjustment Confirm(
         Guid id,

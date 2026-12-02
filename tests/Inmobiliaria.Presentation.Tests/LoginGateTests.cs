@@ -69,6 +69,30 @@ public sealed class LoginGateTests
         Assert.Null(gate.WaitTitle);
     }
 
+    /// <summary>
+    /// The wait counts elapsed time, not the Windows clock: moving the clock an hour either way during a wait neither
+    /// ends it nor stretches it (gentle-ai review 2026-11-13, R3-wallclock-wait).
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public async Task TheWait_IgnoresAChangeToTheWindowsClock(int hours)
+    {
+        var gate = NewGate();
+        await Try(gate, Rejected);
+        await Try(gate, Rejected);
+        await Try(gate, Rejected);
+
+        _clock.Advance(TimeSpan.FromSeconds(60));
+        _clock.ChangeWallClock(TimeSpan.FromHours(hours));
+        Assert.True(gate.IsWaiting);
+        Assert.Equal("Espere 1:30", LoginTexts.Countdown(gate.TimeLeft));
+
+        _clock.Advance(TimeSpan.FromSeconds(90));
+        Assert.False(gate.IsWaiting);
+        Assert.Equal(TimeSpan.Zero, gate.TimeLeft);
+    }
+
     // Test 6
     [Fact]
     public async Task AfterTheWait_OneFailedLogin_DoesNotStartAnotherWait()

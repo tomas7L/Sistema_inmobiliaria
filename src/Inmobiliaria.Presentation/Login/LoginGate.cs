@@ -24,7 +24,9 @@ public sealed class LoginGate
     private readonly IErrorLog _log;
 
     private int _failuresInARow;
-    private DateTimeOffset _waitEndsAt = DateTimeOffset.MinValue;
+    // When the last wait started, on the elapsed-time counter rather than the Windows clock, so changing the clock during
+    // a wait neither ends it early nor stretches it (gentle-ai review 2026-11-13, R3-wallclock-wait). Null before any wait.
+    private long? _waitStartedAt;
     private string? _message;
 
     public LoginGate(TimeProvider time, IErrorLog log)
@@ -36,10 +38,12 @@ public sealed class LoginGate
     }
 
     /// <summary>True while the login window must not attempt a login.</summary>
-    public bool IsWaiting => _time.GetUtcNow() < _waitEndsAt;
+    public bool IsWaiting => TimeLeft > TimeSpan.Zero;
 
     /// <summary>What is left of the wait; zero when there is none.</summary>
-    public TimeSpan TimeLeft => IsWaiting ? _waitEndsAt - _time.GetUtcNow() : TimeSpan.Zero;
+    public TimeSpan TimeLeft => _waitStartedAt is { } started && Wait - _time.GetElapsedTime(started) is var left && left > TimeSpan.Zero
+        ? left
+        : TimeSpan.Zero;
 
     /// <summary>The line under the fields, or null. A wait's message goes away when the wait ends.</summary>
     public string? Message => _message is not null && IsWaitMessage(_message) && !IsWaiting ? null : _message;
@@ -109,7 +113,7 @@ public sealed class LoginGate
     private void StartWait(string message)
     {
         _failuresInARow = 0;
-        _waitEndsAt = _time.GetUtcNow() + Wait;
+        _waitStartedAt = _time.GetTimestamp();
         _message = message;
     }
 
