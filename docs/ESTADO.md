@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-02, con #186 a #191 mergeados #192 ("Limpiar") mergeado y el ícono del `.exe` en un PR abierto_
+_Última actualización: 2026-12-02, con #186 a #193 mergeados y los defectos conocidos resueltos sin commitear_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -26,8 +26,7 @@ sin cambios (#187), el login y el cambio de contraseña al lienzo (#189, #190) y
 6. **Facturación electrónica con ARCA: proyecto aparte, pago, después de la carga inicial** (dicho a Nicolás en la reunión).
    Hoy él factura a mano en el portal de ARCA. Qué implica y quién factura según el contador:
    `openspec/domain/respuestas-del-dueno.md` §10 y Engram `discovery/arca-invoicing-and-pricing`. Antes de diseñar, el contador.
-7. **Antes de instalar en la inmobiliaria:** la lista de puesta en marcha de abajo. El ícono del `.exe`
-   (`Assets/agency-logo.ico`, `ApplicationIcon`) está hecho el 02/12 y espera merge.
+7. **Antes de instalar en la inmobiliaria:** la lista de puesta en marcha de abajo. El ícono del `.exe` entró en #193.
 
 ## Pendientes / bloqueos
 
@@ -58,8 +57,10 @@ sin cambios (#187), el login y el cambio de contraseña al lienzo (#189, #190) y
   de contraseña obligatorio y se volvió a desactivar). "Prueba, Maria": cobro 24306/24307 (07/2026) vigente, honorarios 7 %, aviso
   de diciembre enviado el 01/12. Cancelados: "Sosa, Ana" (San Martín 345) y "Vera, Marta" (Belgrano 613). Recargo de PRUEBA 2 %
   diario.
-- **Defectos conocidos, sin arreglar:** una conexión caída entre el login y la ventana principal cierra la app (`App.xaml.cs`); el
-  comentario de `src/Inmobiliaria.Domain/Leasing/RentAdjustment.cs:76`; la espera del login usa el reloj de Windows.
+- **Defectos conocidos (02/12), sin commitear, esperando a Tomás:** la espera del login ya no usa el reloj de Windows
+  (`LoginGate.cs`, tiempo transcurrido); el comentario falso de `RentAdjustment.Confirm` corregido. La "conexión caída entre el
+  login y la ventana principal" **no se puede dar** hoy: ese camino no toca la base (`SessionServicesTests` lo prueba) y el
+  cambio de contraseña obligatorio atrapa toda falla. Engram `bug/login-wait-wall-clock`.
 - **`.atl/skill-registry.md` aparece modificado solo por los finales de línea:** descartarlo, nunca commitearlo así.
 - **Tomás:** imprimir un recibo en papel en PRUEBA para ver que el "$" entra. La impresora no la toma su PC nueva (drivers).
 - **`engram doctor`** marca dos avisos de sincronización con la nube, que nunca se configuró.
@@ -88,7 +89,7 @@ dotnet test Inmobiliaria.Core.slnf --configuration Release
 dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructure -s src/Inmobiliaria.Infrastructure
 ```
 
-Esperado en `develop` (#192): **Domain 868 y Presentation 926 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
+Esperado en `develop` (#193): **Domain 868 y Presentation 926 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
 se corrió completa con Docker el 2026-12-01 sobre #187 (965 pasados, 7 m 32 s); #188 a #191 no la tocan. El modelo en sintonía con
 `20261113165451_RevokeSupabaseApiRoles`.
 
