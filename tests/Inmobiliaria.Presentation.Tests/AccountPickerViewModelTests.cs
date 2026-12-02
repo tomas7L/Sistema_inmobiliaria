@@ -115,4 +115,58 @@ public class AccountPickerViewModelTests
         Assert.Empty(picker.Results);
         Assert.Equal("No se encontró ninguna cuenta.", picker.NoResultsMessage);
     }
+
+    /// <summary>"Limpiar" (and Esc) leaves the search as it was when the screen opened.</summary>
+    [Fact]
+    public async Task Clear_AfterASearch_LeavesTheSearchAsFreshlyOpened()
+    {
+        var picker = await SearchedAsync(new FakeAccountDirectory { Listings = [Listing(Ready)] });
+
+        picker.ClearCommand.Execute(null);
+
+        Assert.Equal(
+            ("", 0, (string?)null, (string?)null, (string?)null),
+            (picker.SearchText, picker.Results.Count, picker.ResultsText, picker.NoResultsMessage, picker.Runner.ErrorMessage));
+        Assert.False(picker.SearchCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Clear_AfterASearchWithNoResult_RemovesTheMessage()
+    {
+        var picker = await SearchedAsync(new FakeAccountDirectory());
+
+        picker.ClearCommand.Execute(null);
+
+        Assert.Null(picker.NoResultsMessage);
+        Assert.Equal("", picker.SearchText);
+    }
+
+    [Fact]
+    public async Task Clear_AfterAFailedSearch_RemovesTheError()
+    {
+        var picker = await SearchedAsync(new FakeAccountDirectory { Failure = new InvalidOperationException("down") });
+        Assert.NotNull(picker.Runner.ErrorMessage);
+
+        picker.ClearCommand.Execute(null);
+
+        Assert.Null(picker.Runner.ErrorMessage);
+        Assert.Equal("", picker.SearchText);
+    }
+
+    /// <summary>While a search runs, clearing is off: its late answer would fill the list again.</summary>
+    [Fact]
+    public async Task Clear_IsOffWhileASearchRuns()
+    {
+        var gate = new TaskCompletionSource();
+        var picker = new AccountPickerViewModel(
+            new FakeAccountDirectory { Listings = [Listing(Ready)], Gate = gate.Task }, _ => Task.CompletedTask) { SearchText = "dem" };
+        Assert.True(picker.ClearCommand.CanExecute(null));
+
+        var search = picker.SearchCommand.ExecuteAsync(null);
+        Assert.False(picker.ClearCommand.CanExecute(null));
+
+        gate.SetResult();
+        await search;
+        Assert.True(picker.ClearCommand.CanExecute(null));
+    }
 }

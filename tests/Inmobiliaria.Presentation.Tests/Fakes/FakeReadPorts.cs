@@ -11,10 +11,21 @@ internal sealed class FakeAccountDirectory : IAccountDirectory
 
     public List<string> Searches { get; } = [];
 
-    public Task<IReadOnlyList<AccountListing>> SearchAsync(string text, CancellationToken ct = default)
+    /// <summary>When set, every search throws it.</summary>
+    public Exception? Failure { get; set; }
+
+    /// <summary>When set, every search waits for it before answering.</summary>
+    public Task? Gate { get; set; }
+
+    public async Task<IReadOnlyList<AccountListing>> SearchAsync(string text, CancellationToken ct = default)
     {
         Searches.Add(text);
-        return Task.FromResult<IReadOnlyList<AccountListing>>(Listings.ToList());
+        if (Gate is not null)
+        {
+            await Gate;
+        }
+
+        return Failure is null ? Listings.ToList() : throw Failure;
     }
 
     public List<Guid> Finds { get; } = [];
