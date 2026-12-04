@@ -59,10 +59,10 @@ public sealed class ContractRegistryTests
 
     private sealed record Cast(Guid Tenant, Guid Lessor, Guid Unit);
 
-    private static async Task<Guid> PartyAsync(DeskWorld world, string first, string last)
+    private static async Task<Guid> PartyAsync(DeskWorld world, string first, string last, string? dni = null)
     {
         await using var seed = world.NewContext();
-        var party = new Party(Guid.NewGuid(), first, last, email: "persona@ejemplo.test");
+        var party = new Party(Guid.NewGuid(), first, last, dni, email: "persona@ejemplo.test");
         seed.Parties.Add(party);
         await seed.SaveChangesAsync();
         return party.Id;
@@ -578,6 +578,33 @@ public sealed class ContractRegistryTests
             Assert.Equal(one.Id, Assert.Single(await registry.ListAsync(null, ContractStatus.Active)).Id);
             Assert.Equal(two.Id, Assert.Single(await registry.ListAsync(null, ContractStatus.Ended)).Id);
             Assert.Empty(await registry.ListAsync("perez", ContractStatus.Ended));
+        }
+    }
+
+    /// <summary>The tenant's or lessor's DNI finds the contract, written with or without dots, as both roles.</summary>
+    [SkippableTheory]
+    [InlineData(Admin)]
+    [InlineData(Empleado)]
+    public async Task TheList_FindsByTenantAndLessorDni_WithOrWithoutDots(string groupRole)
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+        await using var world = await WorldAsync();
+        await SavedAsync(Registry(world).CreateAsync(Draft(await CastAsync(world)), false));
+        var cast = new Cast(
+            await PartyAsync(world, "Lía", "Sosa", "30123456"), await PartyAsync(world, "Raúl", "Vera", "1222333"),
+            await UnitAsync(world, "Ruta 34 Km 1.250", "40"));
+        var two = await SavedAsync(Registry(world).CreateAsync(Draft(cast), false));
+
+        var (registry, context) = await RegistryAsAsync(world, groupRole);
+        await using (context)
+        {
+            Assert.Equal(two.Id, Assert.Single(await registry.ListAsync("30.123.456", null)).Id);
+            Assert.Equal(two.Id, Assert.Single(await registry.ListAsync("30123456", null)).Id);
+            Assert.Equal(two.Id, Assert.Single(await registry.ListAsync("1.222.333", null)).Id);
+            Assert.Empty(await registry.ListAsync("99.888.777", null));
+
+            // The typed text still matches every other field as written: a dotted number in an address finds it.
+            Assert.Equal(two.Id, Assert.Single(await registry.ListAsync("1.250", null)).Id);
         }
     }
 

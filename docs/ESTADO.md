@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-02 (cierre), con #196 y #197 mergeados_
+_Última actualización: 2026-12-03 (cierre), con #198 mergeado_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,37 +8,42 @@ _Última actualización: 2026-12-02 (cierre), con #196 y #197 mergeados_
 
 ## En qué estamos
 
-**No hay changes abiertos.** Lo que se puede construir sin Nicolás está hecho. Lo que falta depende de la reunión con él.
-Esta sesión entraron, como cambios sueltos: el selector de mes en los campos de período (#196) y el centrado de sus flechas (#197).
-Se sumaron las preguntas N23 a N26 a `lectura-reunion-nicolas.md` y se armó la carpeta de la app para instalar la prueba con pendrive.
-Engram `decisions/month-picker`, `decisions/cash-desk-credit-debit-balance`, `decisions/trial-install-package`.
+**No hay changes abiertos.** **#198** (búsqueda mientras se escribe) está mergeado en `develop` (`aafb318`). Su CI de PR pasó
+(build y core), pero GitHub tardó unos 9 minutos en crearlo. El CI del push a `develop` todavía no aparecía al cerrar: confirmarlo.
+Engram `decisions/live-search`, `decisions/dni-search-and-speed`.
 
 ## Próximos pasos
 
-1. **Tomás habla con un profesor sobre cuánto cobrar.** Si lo pide, armarle un resumen de una página para el profesor: qué hace el
-   sistema, cuánto trabajo llevó y qué falta. Base: la sección "Precio del sistema" (parte D) de `lectura-reunion-nicolas.md`.
-2. **Mandar el WhatsApp para coordinar la reunión.** Tomás lo quiere corto, solo día y horario, sin contar lo hecho ni pedir el Excel
-   ni el logo. Texto en Engram `decisions/trial-install-package`.
-3. **Reunión con Nicolás:** se muestra desde la PC de Tomás. Todo lo que hay que hablar está en `lectura-reunion-nicolas.md` (raíz,
-   local, no va al repo): Excel, prioridades, logo, avisos, datos (N1 a N22), **C3 saldo a favor y deudor (N23 a N25)**, **C4 índices
-   propios (N26)**, precio, Supabase Pro y de quién es la cuenta, D3 contratos escaneados y E facturación con ARCA.
-4. **Al final de la reunión, instalar la prueba en sus PC con pendrive** (convicción alta). Una semana apuntando a **PRUEBA**, con
-   datos inventados y la guía impresa. Producción recién con Pro, la cuenta a nombre de Nicolás y la carga inicial.
-5. **Después de la reunión:** pasar sus respuestas a `openspec/domain/respuestas-del-dueno.md` y decidir el próximo change
-   (`carga-inicial`, contratos escaneados, `liquidacion-al-dueno`, o saldo a favor y deudor si dice que sí). Panorama: Engram
-   `plan/remaining-work-panorama`.
+1. **Confirmar el CI del push de #198 a `develop`:** `gh run list --limit 3` tiene que mostrar "Merge pull request #198" en
+   success. Si no aparece ninguno, Tomás lo dispara con un push vacío desde una rama. Los checks nunca se saltean.
+2. **Buscar por DNI** (idea de un compañero de Tomás, aprobada para hacer después de #198), en una rama nueva desde `develop`.
+   **Sumarlo, no reemplazar el código**: el código va en los avisos (`NoticeComposer.cs:32`). Dónde: Caja
+   (`AccountDirectory.cs:41`, campos buscados), Contratos y Cobros recientes. Personas ya busca por DNI y CUIL. El DNI solo se
+   busca, no se muestra. Actualizar los placeholders y `docs/guia-de-uso.md`.
+3. **Velocidad, como cambio aparte y midiendo primero.** Cada búsqueda de la Caja trae todo, hace unas 6 consultas seguidas a
+   São Paulo (`AccountListings.cs:30-56`) y filtra en memoria. La conexión ya se reutiliza (un `NpgsqlDataSource` por sesión).
+   Medir pantalla por pantalla antes de tocar nada.
+4. **Regenerar la carpeta de la prueba** (Downloads y el pendrive `D:\SistemaInmobiliaria-PRUEBA`) cuando entren #198 y el DNI;
+   hoy son de #197 y no traen la búsqueda mientras se escribe.
+5. **Preguntarle a Tomás si la query que asciende a `nicolas` en PRUEBA dio "Success" o el error 42501.** La SQL está en Engram
+   `decisions/meeting-n27-n28-and-nicolas-admin`.
+6. **Pendientes de Tomás para la reunión:** el WhatsApp (texto en Engram `decisions/trial-install-package`), imprimir la guía, y
+   el resumen para el profesor si lo pide (parte D de `lectura-reunion-nicolas.md`).
+7. **Reunión con Nicolás:** todo en `lectura-reunion-nicolas.md` (raíz, local): N1 a N28, precio, Supabase Pro, D3 y E. Al
+   final, instalar la prueba con pendrive apuntando a **PRUEBA**.
+8. **Después de la reunión:** sus respuestas a `openspec/domain/respuestas-del-dueno.md` y decidir el próximo change. Panorama:
+   Engram `plan/remaining-work-panorama`.
 
 ## Pendientes / bloqueos
 
-- **La carpeta para el pendrive** es `C:\Users\buffa\Downloads\SistemaInmobiliaria-PRUEBA` (158 MB, de `develop` en #197,
-  autocontenida: no pide .NET). Si el código cambia antes de la reunión, **regenerarla**; el procedimiento está en Engram
-  `decisions/trial-install-package`. `dotnet publish` copia el `appsettings.json` del repo, que apunta a **producción**: siempre
-  reemplazarlo y pasar el `grep` de abajo antes de copiarla. En cada PC: copiar a `C:\SistemaInmobiliaria`, acceso directo, y
-  "Más información → Ejecutar de todas formas" (no está firmada). Antes de ir: **un usuario por persona** en Usuarios de PRUEBA.
-- **Nada de saldo a favor, saldo deudor ni índices propios antes del sí de Nicolás.** El saldo deudor contradice su "solo pagos
-  totales" (`respuestas-del-dueno.md` §6). Engram `decisions/cash-desk-credit-debit-balance`.
-- **Depósito en garantía y Reserva** (los tiene su sistema viejo) no están en ninguna spec ni en las preguntas. Tomás no decidió si
-  se suman como N27.
+- **La carpeta para el pendrive** es `C:\Users\buffa\Downloads\SistemaInmobiliaria-PRUEBA`, copiada idéntica a
+  `D:\SistemaInmobiliaria-PRUEBA`. Para regenerarla: Engram `decisions/trial-install-package`. `dotnet publish` copia el
+  `appsettings.json` del repo, que apunta a **producción**: siempre reemplazarlo y pasar el `grep` de abajo antes de copiarla.
+  En cada PC: copiar a `C:\SistemaInmobiliaria`, acceso directo, y "Más información → Ejecutar de todas formas".
+- **Nada de saldo a favor, saldo deudor ni índices propios antes del sí de Nicolás.** Engram
+  `decisions/cash-desk-credit-debit-balance`.
+- **Depósito en garantía y Reserva** quedaron como N27 ("¿Los usás?", sin detalles) y las estadísticas como N28, en
+  `lectura-reunion-nicolas.md`.
 - **Contratos escaneados (`openspec/specs/contract-documents/spec.md`) no se construyen antes del sí de Nicolás.** Supabase Storage
   no encaja: pide Supabase Auth o una llave de servidor; lo probable es guardar el archivo en la base. Hay que cambiar la spec antes
   de programar. Engram `discovery/contract-documents-storage-auth`.
@@ -49,7 +54,7 @@ Engram `decisions/month-picker`, `decisions/cash-desk-credit-debit-balance`, `de
 - **Producción no tiene backups** (plan gratis) y se pausa después de una semana sin uso. Pro recomendado con convicción fuerte.
 - **La guía de uso** es `docs/guia-de-uso.md`. El PDF (`C:\Users\buffa\Downloads\Guia de uso - Sistema de alquileres.pdf`) no va al
   repo: si la guía cambia, regenerarlo (HTML propio + `msedge --headless --print-to-pdf`; no hay librería de Markdown en Python).
-  No menciona todavía el selector de mes.
+  No menciona todavía el selector de mes; la búsqueda mientras se escribe sí (#198).
 - **Nunca compilar con `--no-incremental`:** copia el `appsettings.json` del repo (producción) sobre el compilado de PRUEBA. Engram
   `lessons/no-incremental-overwrites-appsettings`.
 - **El `appsettings.json` compilado apunta a la base de PRUEBA** (`chygrzoqmcqpncogeiuz`, `aws-1-sa-east-1`), solo en
@@ -68,7 +73,7 @@ Engram `decisions/month-picker`, `decisions/cash-desk-credit-debit-balance`, `de
 - **La contraseña de aplicación de Gmail de la prueba** (credencial `SistemaInmobiliaria/Gmail` en esta PC): Tomás la revoca cuando
   ya no la necesite. En las PC de la inmobiliaria no está configurada: desde ahí no salen avisos.
 - **Tomás:** imprimir un recibo en papel para ver que el "$" entra; se puede hacer en la PC de la inmobiliaria durante la prueba.
-- **Base de prueba:** Admin `tomas`; Empleados `muñoz` y `muñoz20`, desactivados. "Prueba, Maria": cobro 24306/24307 (07/2026)
+- **Base de prueba:** Admin `tomas`; `nicolas` (Empleado, Admin si la query dio bien); Empleados `muñoz` y `muñoz20`, desactivados. "Prueba, Maria": cobro 24306/24307 (07/2026)
   vigente, honorarios 7 %, aviso de diciembre enviado el 01/12. Cancelados: "Sosa, Ana" (San Martín 345) y "Vera, Marta"
   (Belgrano 613). Recargo 2 % diario (el real de Nicolás).
 - **El lienzo de Mateo** es `https://claude.ai/artifact/WDjHN85XeYCXCTxx6pv1UU`. Engram `reference/mateo-canvas`.
@@ -103,8 +108,8 @@ dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructur
 grep -oE "chygrzoqmcqpncogeiuz|bwiqgfhokolndygqkchp" /c/Users/buffa/Downloads/SistemaInmobiliaria-PRUEBA/appsettings.json
 ```
 
-Esperado en `develop` (#197): **Domain 868 y Presentation 942 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
-se corrió completa con Docker el 2026-12-01 sobre #187 (965 pasados, 7 m 32 s); #188 a #197 no la tocan. El modelo en sintonía con
+Esperado en `develop` con #198: **Domain 868 y Presentation 958 pasados, 0 fallas, 0 omitidos**, build sin advertencias. Infrastructure
+se corrió completa con Docker el 2026-12-01 sobre #187 (965 pasados, 7 m 32 s); #188 a #198 no la tocan. El modelo en sintonía con
 `20261113165451_RevokeSupabaseApiRoles`.
 
 **Leer la salida por el contador de errores o el código de salida, nunca por un patrón.** En esta máquina dotnet responde en

@@ -52,7 +52,8 @@ Menú: **"Caja de cobranza"**. Son cuatro pasos, que se ven arriba: "1 Cuenta", 
 
 ### Paso 1: buscar la cuenta
 
-1. En "Buscar cuenta" escriba el apellido del inquilino, del propietario, la dirección o el código del contrato. Desde las
+1. En "Buscar cuenta" escriba el apellido del inquilino, del propietario, la dirección o el código del contrato. También
+   sirve el DNI del inquilino o del propietario, con o sin puntos: "30.123.456" y "30123456" encuentran lo mismo. Desde las
    dos letras, la búsqueda se hace sola mientras escribe ("Buscar" o Enter la hacen en el acto). No importan las mayúsculas
    ni las tildes: "demaria" encuentra "Demaría".
 2. Pulse "Elegir cuenta" en la que corresponde.
@@ -213,7 +214,8 @@ publican el mes siguiente.
 ## 8. Contratos
 
 Menú: **"Contratos"**. Lista todos los alquileres con su estado: Vigente, En rescisión, Finalizado o Cancelado. "Abrir" muestra
-todos los datos.
+todos los datos. El buscador de arriba encuentra un contrato por el nombre del inquilino o del propietario, por la propiedad o
+por el DNI del inquilino o del propietario, con o sin puntos.
 
 ### Cargar un contrato nuevo
 

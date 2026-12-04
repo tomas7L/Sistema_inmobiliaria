@@ -33,13 +33,15 @@ public sealed class AccountDirectoryTests
         (string First, string Last) tenant,
         (string First, string Last) lessor,
         string street,
-        decimal? rate = 8m)
+        decimal? rate = 8m,
+        string? tenantDni = null,
+        string? lessorDni = null)
     {
         await using var context = world.NewContext();
 
         var unit = new PropertyUnit(Guid.NewGuid(), new Address(street, "45", "Sunchales", "Santa Fe", "2322"));
-        var tenantParty = new Party(Guid.NewGuid(), tenant.First, tenant.Last);
-        var lessorParty = new Party(Guid.NewGuid(), lessor.First, lessor.Last);
+        var tenantParty = new Party(Guid.NewGuid(), tenant.First, tenant.Last, tenantDni);
+        var lessorParty = new Party(Guid.NewGuid(), lessor.First, lessor.Last, lessorDni);
         var contract = new Contract(
             Guid.NewGuid(), Start, Start.AddYears(2).AddDays(-1), 300_000m, [new UnitShare(unit.Id, 100m)],
             rate, Contract.DefaultDueDay, null, null);
@@ -107,6 +109,34 @@ public sealed class AccountDirectoryTests
 
         Assert.Empty(await directory.SearchAsync("d"));
         Assert.Equal(2, (await directory.SearchAsync("sunchales")).Count);
+    }
+
+    /// <summary>
+    /// The tenant's or lessor's DNI finds the account, written with or without dots, for both roles. A DNI is searched,
+    /// never shown: the listing carries none.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Empleado)]
+    public async Task TheDirectory_FindsByTenantAndLessorDni_WithOrWithoutDots(UserRole role)
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        var ana = await SeedAsync(
+            world, ("Ana", "Demaría"), ("Juan", "Gómez"), "San Martín", tenantDni: "30123456", lessorDni: "1222333");
+        var pedro = await SeedAsync(world, ("Pedro", "López"), ("Rosa", "Ibáñez"), "Ruta 34 Km 1.250", tenantDni: "41555666");
+
+        await using var asRole = await ContextAsAsync(world, role);
+        var directory = DirectoryOver(asRole);
+
+        Assert.Equal([ana.AccountId], (await directory.SearchAsync("30.123.456")).Select(l => l.AccountId));
+        Assert.Equal([ana.AccountId], (await directory.SearchAsync("30123456")).Select(l => l.AccountId));
+        Assert.Equal([ana.AccountId], (await directory.SearchAsync("1.222.333")).Select(l => l.AccountId));
+        Assert.Empty(await directory.SearchAsync("99.888.777"));
+
+        // The typed text still matches every other field as written: a dotted number in an address finds it.
+        Assert.Equal([pedro.AccountId], (await directory.SearchAsync("1.250")).Select(l => l.AccountId));
     }
 
     /// <summary>

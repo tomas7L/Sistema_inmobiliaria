@@ -9,11 +9,13 @@ namespace Inmobiliaria.Infrastructure.Persistence;
 /// <param name="Listing">The text the desk's search shows for the account.</param>
 /// <param name="DueDay">The contract's due day, which the mora worklist needs to date an opening-balance month.</param>
 /// <param name="LoadedByMistake">Whether the contract was cancelled as loaded by mistake; the desk never offers one.</param>
+/// <param name="Dnis">The tenants' and lessors' DNIs as the desk's search matches them, never shown (see <see cref="AccountListings.SearchDnis"/>).</param>
 /// <param name="TenantEmail">
 /// The current tenant's email as stored, unchecked, or null when none is. A contract has one current tenant, and a removed one is
 /// filtered out of every read, so a notice can never reach a replaced tenant (notificaciones spec Decision 11).
 /// </param>
-internal sealed record AccountListingEntry(AccountListing Listing, int DueDay, bool LoadedByMistake, string? TenantEmail);
+internal sealed record AccountListingEntry(
+    AccountListing Listing, int DueDay, bool LoadedByMistake, IReadOnlyList<string> Dnis, string? TenantEmail);
 
 /// <summary>
 /// How every account is named, read once for the cash desk's search and for the mora worklist (mora design D3), so the
@@ -85,7 +87,31 @@ internal static class AccountListings
                 .FirstOrDefault();
 
             return new AccountListingEntry(
-                listing, contract.DueDay, contract.EndReason == Domain.Leasing.EndReason.LoadedByMistake, tenantEmail);
+                listing,
+                contract.DueDay,
+                contract.EndReason == Domain.Leasing.EndReason.LoadedByMistake,
+                SearchDnis(contract, parties),
+                tenantEmail);
         }).ToList();
     }
+
+    /// <summary>
+    /// The DNIs of <paramref name="contract"/>'s tenants and lessors, the parties whose names a search matches, each in digits
+    /// and with dots ("30123456" and "30.123.456"), so either way of typing it finds the contract while the typed text itself
+    /// is matched as written against every other field. A row from before the normalizing rule may still hold dots, so the
+    /// stored value is normalized first. They are searched and never shown.
+    /// </summary>
+    public static IReadOnlyList<string> SearchDnis(Domain.Leasing.Contract contract, IReadOnlyDictionary<Guid, Party> parties) =>
+        contract.Parties
+            .Where(p => p.Role is PartyRole.Tenant or PartyRole.Lessor)
+            .Select(p => PartyIdentifiers.NormalizeDni(parties[p.PartyId].Dni))
+            .OfType<string>()
+            .SelectMany(dni => new[] { dni, WithDots(dni) })
+            .ToList();
+
+    /// <summary>"30123456" as it is written by hand, "30.123.456": a dot before every group of three digits from the right.</summary>
+    private static string WithDots(string digits) =>
+        string.Join('.', Enumerable.Range(0, (digits.Length + 2) / 3)
+            .Select(i => digits[Math.Max(0, digits.Length - 3 * (i + 1))..(digits.Length - 3 * i)])
+            .Reverse());
 }
