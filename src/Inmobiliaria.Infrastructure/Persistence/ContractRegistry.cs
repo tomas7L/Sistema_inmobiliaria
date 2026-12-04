@@ -37,11 +37,19 @@ public sealed partial class ContractRegistry : IContractRegistry
     public async Task<IReadOnlyList<ContractListing>> ListAsync(string? text, ContractStatus? status, CancellationToken ct = default)
     {
         var query = status is { } wanted ? _context.Contracts.Where(c => c.Status == wanted) : _context.Contracts;
-        var listings = await ListingsAsync(query, ct);
+        var entries = await SearchableListingsAsync(query, ct);
 
+        // The tenants' and lessors' DNIs are matched and never shown, as in the cash desk's search.
         return string.IsNullOrWhiteSpace(text)
-            ? listings.OrderBy(l => AccountSearch.Fold(l.Tenants), StringComparer.Ordinal).ThenBy(l => l.Id).ToList()
-            : AccountSearch.Select(listings, text, l => [l.Tenants, l.Lessors, l.Units], l => l.Tenants, l => l.Id.ToString("N"));
+            ? entries.Select(e => e.Listing).OrderBy(l => AccountSearch.Fold(l.Tenants), StringComparer.Ordinal).ThenBy(l => l.Id).ToList()
+            : AccountSearch.Select(
+                    entries,
+                    text,
+                    e => [e.Listing.Tenants, e.Listing.Lessors, e.Listing.Units, .. e.Dnis],
+                    e => e.Listing.Tenants,
+                    e => e.Listing.Id.ToString("N"))
+                .Select(e => e.Listing)
+                .ToList();
     }
 
     public async Task<ContractDetail?> DetailAsync(Guid contractId, CancellationToken ct = default)
@@ -242,7 +250,11 @@ public sealed partial class ContractRegistry : IContractRegistry
         contract.AttachAdjustmentClause(clause);
     }
 
-    private async Task<List<ContractListing>> ListingsAsync(IQueryable<Contract> query, CancellationToken ct)
+    private async Task<List<ContractListing>> ListingsAsync(IQueryable<Contract> query, CancellationToken ct) =>
+        (await SearchableListingsAsync(query, ct)).Select(e => e.Listing).ToList();
+
+    private async Task<List<(ContractListing Listing, IReadOnlyList<string> Dnis)>> SearchableListingsAsync(
+        IQueryable<Contract> query, CancellationToken ct)
     {
         var contracts = await query.AsNoTracking().Include(c => c.Parties).Include(c => c.Units).ToListAsync(ct);
         var (parties, units) = await NamesAsync(contracts, ct);
@@ -255,7 +267,7 @@ public sealed partial class ContractRegistry : IContractRegistry
                 .Order(StringComparer.Ordinal));
 
         return contracts
-            .Select(c => new ContractListing(
+            .Select(c => (new ContractListing(
                 c.Id,
                 Names(c, PartyRole.Tenant),
                 Names(c, PartyRole.Lessor),
@@ -268,7 +280,7 @@ public sealed partial class ContractRegistry : IContractRegistry
                 IsPastEnd(c),
                 c.EndReason == EndReason.LoadedByMistake,
                 c.MonthlyRent,
-                c.ActualEndDate))
+                c.ActualEndDate), AccountListings.SearchDnis(c, parties)))
             .ToList();
     }
 

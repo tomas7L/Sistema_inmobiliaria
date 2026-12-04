@@ -7,7 +7,7 @@ namespace Inmobiliaria.Infrastructure.Persistence;
 /// The only implementation of <see cref="IAccountDirectory"/> (ui-de-cobranza design section 5.1). It reads
 /// every account through <see cref="AccountListings"/>, the same text the mora worklist shows, and never
 /// materialises accruals (unlike <see cref="MoraWorklistQuery"/>): a search writes nothing. The text match is
-/// <see cref="AccountSearch"/>, in memory.
+/// <see cref="AccountSearch"/>, in memory, and also finds the tenants' and lessors' DNIs, which no listing shows.
 /// </summary>
 public sealed class AccountDirectory : IAccountDirectory
 {
@@ -31,16 +31,16 @@ public sealed class AccountDirectory : IAccountDirectory
         }
 
         // A contract loaded by mistake is not offered for collection; one that ended for any other reason stays, since it can owe.
-        var listings = (await AccountListings.ReadAllAsync(_context, _clock.Today, ct))
-            .Where(e => !e.LoadedByMistake)
-            .Select(e => e.Listing);
+        var entries = (await AccountListings.ReadAllAsync(_context, _clock.Today, ct)).Where(e => !e.LoadedByMistake);
 
         return AccountSearch.Select(
-            listings,
-            text,
-            l => [l.Tenants, l.Lessors, l.Units, l.ContractShortId],
-            l => l.Tenants,
-            l => l.AccountId.ToString("N"));
+                entries,
+                text,
+                e => [e.Listing.Tenants, e.Listing.Lessors, e.Listing.Units, e.Listing.ContractShortId, .. e.Dnis],
+                e => e.Listing.Tenants,
+                e => e.Listing.AccountId.ToString("N"))
+            .Select(e => e.Listing)
+            .ToList();
     }
 
     public async Task<AccountListing?> FindAsync(Guid accountId, CancellationToken ct = default) =>

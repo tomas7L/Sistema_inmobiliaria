@@ -344,7 +344,7 @@
 
                 <Border Style="{StaticResource Theme.Card}" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="Buscar cuenta (inquilino, propietario, dirección o código)" Style="{StaticResource Theme.Label}" />
+                        <TextBlock Text="Buscar cuenta (inquilino, propietario, DNI, dirección o código)" Style="{StaticResource Theme.Label}" />
                         <DockPanel>
                             <Button Content="Buscar" Style="{StaticResource Theme.PrimaryButton}" Command="{Binding SearchCommand}"
                                     DockPanel.Dock="Right" Margin="12,0,0,0" />
