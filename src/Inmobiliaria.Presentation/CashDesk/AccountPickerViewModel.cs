@@ -39,10 +39,14 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         // owner cancels the earlier choice (S3b review).
         ChooseCommand = new AsyncRelayCommand<AccountRow>(
             ChooseAsync, row => row is not null && _canChoose(), AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        Live = new LiveSearch(LiveSearchAsync, () => Runner.IsBusy);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
     public OperationRunner Runner { get; } = new();
+
+    /// <summary>The search while typing (see <see cref="LiveSearch"/>).</summary>
+    public LiveSearch Live { get; }
 
     public ObservableCollection<AccountRow> Results { get; } = [];
 
@@ -67,16 +71,39 @@ public sealed partial class AccountPickerViewModel : ObservableObject
 
     private bool CanSearch() => !Runner.IsBusy && SearchText.Trim().Length >= MinimumSearchLength;
 
+    partial void OnSearchTextChanged(string value) => _ = Live.TypedAsync();
+
+    /// <summary>
+    /// The search while typing. Fewer than <see cref="MinimumSearchLength"/> characters empty the list instead of leaving the
+    /// answer to a longer text under a shorter one.
+    /// </summary>
+    private Task LiveSearchAsync()
+    {
+        if (SearchText.Trim().Length >= MinimumSearchLength)
+        {
+            return SearchAsync();
+        }
+
+        Results.Clear();
+        NoResultsMessage = null;
+        ResultsText = null;
+        return Task.CompletedTask;
+    }
+
     private async Task SearchAsync()
     {
+        Live.Cancel();
         if (!CanSearch())
         {
             return;
         }
 
         NoResultsMessage = null;
-        var outcome = await Runner.RunAsync(() => _directory.SearchAsync(SearchText));
-        if (!outcome.Completed)
+        var text = SearchText;
+        var outcome = await Runner.RunAsync(() => _directory.SearchAsync(text));
+
+        // Typed on while it ran: the search for the newer text brings the right answer.
+        if (!outcome.Completed || SearchText != text)
         {
             return;
         }
@@ -100,6 +127,7 @@ public sealed partial class AccountPickerViewModel : ObservableObject
         }
 
         SearchText = string.Empty;
+        Live.Cancel();
         Results.Clear();
         NoResultsMessage = null;
         ResultsText = null;

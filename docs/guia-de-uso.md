@@ -52,8 +52,9 @@ Menú: **"Caja de cobranza"**. Son cuatro pasos, que se ven arriba: "1 Cuenta", 
 
 ### Paso 1: buscar la cuenta
 
-1. En "Buscar cuenta" escriba el apellido del inquilino, del propietario, la dirección o el código del contrato, y pulse
-   "Buscar" (o Enter). No importan las mayúsculas ni las tildes: "demaria" encuentra "Demaría".
+1. En "Buscar cuenta" escriba el apellido del inquilino, del propietario, la dirección o el código del contrato. Desde las
+   dos letras, la búsqueda se hace sola mientras escribe ("Buscar" o Enter la hacen en el acto). No importan las mayúsculas
+   ni las tildes: "demaria" encuentra "Demaría".
 2. Pulse "Elegir cuenta" en la que corresponde.
 
 Para empezar de nuevo la búsqueda, pulse "Limpiar" o la tecla **Esc**.
@@ -113,7 +114,8 @@ Aparece "Cobro registrado" con los dos números de recibo.
 Menú: **"Cobros recientes"**. Muestra los 50 cobros más nuevos.
 
 1. En "Buscar por número de recibo o inquilino" escriba el número de **cualquiera de los dos** recibos o al menos dos letras
-   del inquilino. Mientras escribe, busca entre los 50 más nuevos; **con Enter, busca entre todos los cobros**.
+   del inquilino. Un inquilino se busca entre **todos** los cobros mientras escribe. Un número se busca entre los 50 más
+   nuevos; **con Enter, entre todos los cobros**.
 2. Pulse "Ver" en la fila. En el detalle está "Imprimir los dos recibos".
 
 Los cobros anulados figuran como "ANULADO". Desde la fila también se puede "Anular" (sección 4).

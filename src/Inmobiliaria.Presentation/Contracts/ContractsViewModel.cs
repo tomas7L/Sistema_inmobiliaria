@@ -50,10 +50,14 @@ public sealed partial class ContractsViewModel : ObservableObject
         LoadCommand = new AsyncRelayCommand(LoadAsync, () => !Runner.IsBusy);
         OpenCommand = new AsyncRelayCommand<ContractRow>(OpenAsync, row => _buildDetail is not null && row is not null && !Runner.IsBusy);
         BackCommand = new AsyncRelayCommand(BackAsync, () => !Runner.IsBusy);
+        Live = new LiveSearch(LoadAsync, () => Runner.IsBusy);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
     public OperationRunner Runner { get; } = new();
+
+    /// <summary>The search while typing (see <see cref="LiveSearch"/>).</summary>
+    public LiveSearch Live { get; }
 
     /// <summary>The rows the filter lets through.</summary>
     public ObservableCollection<ContractRow> Contracts { get; } = [];
@@ -117,11 +121,16 @@ public sealed partial class ContractsViewModel : ObservableObject
     partial void OnFilterChanged(ContractListFilter value) => Show();
 
     /// <summary>Every state is asked for, so the filter can then change on the screen alone.</summary>
+    partial void OnSearchTextChanged(string value) => _ = Live.TypedAsync();
+
     private async Task LoadAsync()
     {
+        Live.Cancel();
         var text = SearchText;
         var outcome = await Runner.RunAsync(() => _contracts.ListAsync(text, null));
-        if (!outcome.Completed)
+
+        // Typed on while it ran: the search for the newer text brings the right answer.
+        if (!outcome.Completed || SearchText != text)
         {
             return;
         }
