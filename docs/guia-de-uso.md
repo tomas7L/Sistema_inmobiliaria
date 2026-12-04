@@ -66,7 +66,8 @@ igual, y en el paso 2 el sistema dice qué falta.
 ### Paso 2: datos del cobro
 
 1. **"Período (opcional)"**: déjelo vacío y se cobra el mes más viejo que se debe. El sistema siempre cobra primero lo más
-   viejo.
+   viejo. Para elegir otro mes, pulse el calendario dentro del campo ("Elegir el mes"), cambie el año con las flechas si hace
+   falta y elija el mes; también se puede escribir como mes/año, por ejemplo 07/2026. Los meses futuros no se pueden elegir.
 2. **"Fecha de cobro"**: vacío es hoy. Se puede poner una fecha de hasta 7 días atrás, nunca futura.
 3. **"Tasa municipal"**, **"Seguro"** y **"Otros conceptos"**: escriba los importes si corresponde. Van solo en el recibo, no
    son deuda de la cuenta. "Otros conceptos" puede ser negativo si resta.
@@ -194,10 +195,10 @@ Pulse "Ir a Índices".
 Menú: **"Índices"**. Hay dos formas:
 
 - **Traerlo de la fuente oficial:** elija el índice, pulse "Traer valores", deje vacío el mes (trae los que esperan los
-  ajustes) y pulse "Traer". Revise cada valor y pulse "Guardar este valor". IPC viene del INDEC, RIPTE del Ministerio de
+  ajustes) o elíjalo con el calendario del campo, y pulse "Traer". Revise cada valor y pulse "Guardar este valor". IPC viene del INDEC, RIPTE del Ministerio de
   Trabajo e ICL del BCRA.
-- **Escribirlo a mano:** elija el índice, complete "Período (mes y año)" y "Nivel publicado" tal como se publica (por ejemplo
-  1.915.878,76) y pulse "Agregar valor".
+- **Escribirlo a mano:** elija el índice, complete "Período (mes y año)" (escrito como 07/2026 o elegido con el calendario del
+  campo) y "Nivel publicado" tal como se publica (por ejemplo 1.915.878,76) y pulse "Agregar valor".
 
 Si el valor está muy lejos del anterior, el sistema pide confirmarlo de nuevo: revíselo antes. El IPC y el RIPTE de un mes se
 publican el mes siguiente.
