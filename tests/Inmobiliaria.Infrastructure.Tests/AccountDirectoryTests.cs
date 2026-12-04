@@ -192,6 +192,40 @@ public sealed class AccountDirectoryTests
         Assert.False(listing.Readiness.IsReady);
     }
 
+    /// <summary>Creates every context as one login role, as the session's factory does.</summary>
+    private sealed class RoleFactory(Func<InmobiliariaDbContext> create) : Access.ISessionDbContextFactory
+    {
+        public InmobiliariaDbContext Create() => create();
+
+        public void UsePassword(string newPassword) => throw new NotSupportedException();
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// The warm-up after login reads what the desk's search reads, as either role, without a failure, and writes nothing.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Empleado)]
+    public async Task TheWarmUp_ReadsAsEitherRole_AndWritesNothing(UserRole role)
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        await SeedAsync(world, ("Ana", "Demaría"), ("Juan", "Gómez"), "San Martín");
+        var username = $"d{Guid.NewGuid():N}"[..20];
+        await AccessTestSupport.ProvisionUserAsync(world.Database.Context, username, role);
+        var factory = new RoleFactory(() => AccessTestSupport.BuildDbContextAs(world.Database.Context, username));
+        var failures = new List<Exception>();
+
+        await Access.SessionWarmUp.RunAsync(factory, new FixedClock(DeskWorld.Today), failures.Add);
+
+        Assert.Empty(failures);
+        await using var check = world.NewContext();
+        Assert.Equal(0, await check.AccountMovements.CountAsync());
+    }
+
     /// <summary>Design section 5.1: a search writes nothing; no accrual is materialised.</summary>
     [SkippableFact]
     public async Task ASearch_WritesNothing()

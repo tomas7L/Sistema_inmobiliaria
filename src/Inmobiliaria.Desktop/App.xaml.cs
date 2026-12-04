@@ -170,6 +170,21 @@ public partial class App : Application
             sessionServices.AddSessionServices(success.Factory, success.Session, recargo, LoadIndexSourceSettings());
             _sessionProvider = sessionServices.BuildServiceProvider();
 
+            // Prepares the database layer while the main window opens, so the first search is as quick as the rest
+            // (SessionWarmUp). Off the UI thread: building the EF model is synchronous work. A failure only goes to
+            // the error log, and losing that record must not matter either (IErrorLog).
+            var warmUpClock = _sessionProvider.GetRequiredService<IAgencyClock>();
+            _ = Task.Run(() => SessionWarmUp.RunAsync(success.Factory, warmUpClock, exception =>
+            {
+                try
+                {
+                    OperationRunner.DefaultErrorLog.Record("Session warm-up", exception);
+                }
+                catch (Exception)
+                {
+                }
+            }));
+
             var settingsProblems = recargo.Problem is null ? Array.Empty<string>() : [recargo.Problem];
             var session = _sessionProvider.GetRequiredService<IUserSession>();
 
