@@ -49,10 +49,14 @@ public sealed partial class PartiesViewModel : ObservableObject
         CancelCommand = new RelayCommand(Cancel);
         ClearFormCommand = new RelayCommand(ClearForm);
         UseHolderCommand = new RelayCommand(UseHolder, () => OfferedHolder is not null);
+        Live = new LiveSearch(LoadAsync, () => Runner.IsBusy);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
     public OperationRunner Runner { get; } = new();
+
+    /// <summary>The search while typing (see <see cref="LiveSearch"/>).</summary>
+    public LiveSearch Live { get; }
 
     public ObservableCollection<PartyRow> Persons { get; } = [];
 
@@ -250,8 +254,11 @@ public sealed partial class PartiesViewModel : ObservableObject
 
     private PartyDraft Draft() => new(FirstName, LastName, Dni, Cuil, Email, PhoneNumber, Domicile);
 
+    partial void OnSearchTextChanged(string value) => _ = Live.TypedAsync();
+
     private async Task LoadAsync()
     {
+        Live.Cancel();
         RefusalMessage = null;
         await ReloadAsync();
     }
@@ -270,8 +277,11 @@ public sealed partial class PartiesViewModel : ObservableObject
 
     private async Task ReloadAsync()
     {
-        var outcome = await Runner.RunAsync(() => _parties.SearchAsync(SearchText));
-        if (!outcome.Completed)
+        var text = SearchText;
+        var outcome = await Runner.RunAsync(() => _parties.SearchAsync(text));
+
+        // Typed on while it ran: the search for the newer text brings the right answer.
+        if (!outcome.Completed || SearchText != text)
         {
             return;
         }

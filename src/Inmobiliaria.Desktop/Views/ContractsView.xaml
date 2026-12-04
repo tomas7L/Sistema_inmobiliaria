@@ -87,7 +87,7 @@
                         </StackPanel>
                     </Border>
                     <TextBox Style="{StaticResource Theme.Input}" Margin="12,4,0,4" MinWidth="220"
-                             Tag="Inquilino, propietario o propiedad (Enter para buscar)"
+                             Tag="Inquilino, propietario o propiedad"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding LoadCommand}" />

@@ -8,7 +8,7 @@
              d:DesignHeight="785" d:DesignWidth="1268">
     <!--
         Cobros recientes as the designer drew it (canvas "CajaRecientes", 1536 x 785): the number search, then the newest 50 in a
-        card whose table scrolls inside it. Typing filters them; Enter finds any number, older ones included. "Ver" and a number
+        card whose table scrolls inside it. Typing filters them, and a name also searches every payment once typing stops; Enter finds any number, older ones included. "Ver" and a number
         found show both recibos as sheets in place of the list, with "Volver a la lista". Bound to RecentCollectionsViewModel.
     -->
     <UserControl.Resources>
@@ -64,7 +64,7 @@
             <TextBlock Text="Los 50 cobros más nuevos, con los dos números de recibo. Los anteriores se buscan por número o por inquilino." Style="{StaticResource Theme.Subtitle}" />
         </StackPanel>
 
-        <!-- The number search: typing filters the list; Enter finds the number among all the recibos. -->
+        <!-- The search: typing filters the list, a name also searches every payment once typing stops; Enter finds the number among all the recibos. -->
         <Border Grid.Row="1" Style="{StaticResource Theme.Card}" Padding="20,16" Margin="0,12,0,0" MaxWidth="920" HorizontalAlignment="Left" Width="920">
             <StackPanel>
                 <TextBlock Text="Buscar por número de recibo o inquilino" Style="{StaticResource Theme.Label}" />
@@ -82,7 +82,7 @@
                         </Canvas>
                     </Viewbox>
                 </Grid>
-                <TextBlock Text="Mientras escribe, busca entre los 50 más recientes. Con Enter, busca el número o el inquilino entre todos los cobros. Sin importar tildes ni mayúsculas." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
+                <TextBlock Text="Un inquilino se busca entre todos los cobros mientras escribe. Un número se busca entre los 50 más recientes; con Enter, entre todos. Sin importar tildes ni mayúsculas." Style="{StaticResource Theme.Hint}" Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 

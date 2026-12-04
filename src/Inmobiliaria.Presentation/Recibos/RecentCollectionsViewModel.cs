@@ -52,10 +52,14 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         VoidCommand = new AsyncRelayCommand<RecentEntry>(
             entry => entry is null ? Task.CompletedTask : _onVoid(entry.CollectionId),
             entry => CanVoid && entry is { IsAnnulled: false });
+        Live = new LiveSearch(LiveFindAsync, () => Runner.IsBusy);
         Runner.PropertyChanged += OnRunnerChanged;
     }
 
     public OperationRunner Runner { get; } = new();
+
+    /// <summary>The tenant search while typing (see <see cref="LiveSearch"/>); a number still waits for Enter.</summary>
+    public LiveSearch Live { get; }
 
     /// <summary>Whether a voiding screen exists to hand entries to.</summary>
     public bool CanVoid { get; }
@@ -131,6 +135,7 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
     {
         FindMessage = null;
         ApplyFilter();
+        _ = Live.TypedAsync();
     }
 
     private void ApplyFilter()
@@ -200,6 +205,7 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
 
     private async Task FindAsync()
     {
+        Live.Cancel();
         FindMessage = null;
         if (!ReciboSearch.TryParse(NumberText, out var number))
         {
@@ -232,6 +238,18 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The search while typing: a name of two letters or more searches every payment, as Enter does. A number does not, because
+    /// the list already filters by it as it is typed and Enter finds the exact one; and nothing here asks for more letters.
+    /// </summary>
+    private Task LiveFindAsync()
+    {
+        var typed = NumberText.Trim();
+        return !ReciboSearch.TryParse(typed, out _) && TextFold.Fold(typed).Length >= ReciboSearch.MinimumNameLength
+            ? SearchByTenantAsync(typed)
+            : Task.CompletedTask;
+    }
+
     private async Task SearchByTenantAsync(string name)
     {
         if (TextFold.Fold(name).Length < ReciboSearch.MinimumNameLength)
@@ -241,7 +259,9 @@ public sealed partial class RecentCollectionsViewModel : ObservableObject
         }
 
         var outcome = await Runner.RunAsync(() => _reader.SearchByTenantAsync(name, Limit));
-        if (!outcome.Completed)
+
+        // Typed on while it ran: the list already shows the newer text, and its own search follows.
+        if (!outcome.Completed || NumberText.Trim() != name)
         {
             return;
         }
