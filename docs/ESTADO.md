@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-04 (cierre), con #201 mergeado_
+_Última actualización: 2026-12-26 (cierre), con #201 mergeado_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,21 +8,23 @@ _Última actualización: 2026-12-04 (cierre), con #201 mergeado_
 
 ## En qué estamos
 
-**No hay changes abiertos ni nada por programar que no dependa de Nicolás.** `develop` está en `b5ae973` (#201). Lo mergeado
-hoy: #199 búsqueda por DNI en Caja y Contratos, #200 preparación de la base después del login, #201 guía con el selector de mes.
-El CI del push de #201 a `develop` estaba corriendo al cerrar: confirmarlo. Engram `decisions/dni-search-and-speed`,
-`decisions/search-speed-measured`.
+**Preparando la reunión con Nicolás: lunes 2026-12-28 a las 3:30.** No hay changes abiertos ni nada por programar que no dependa de
+él. `develop` está en `b5ae973` (#201), con el CI en success. El 26/12 no se tocó código: solo `lectura-reunion-nicolas.md` (raíz,
+local, no está en GitHub). Engram `decisions/meeting-2026-12-28-plan`, `decisions/free-plus-backup-script`,
+`decisions/vps-vs-supabase-pro`.
 
 ## Próximos pasos
 
-1. **Confirmar el CI del push de #201 a `develop`:** `gh run list --limit 3` tiene que mostrar "Merge pull request #201" en success.
-2. **Esperar la respuesta de Nicolás** para la reunión. Pendientes de Tomás: el WhatsApp (texto en Engram
-   `decisions/trial-install-package`), imprimir la guía (`C:\Users\buffa\Downloads\Guia de uso - Sistema de alquileres.pdf`) y el
-   resumen para el profesor si lo pide (parte D de `lectura-reunion-nicolas.md`).
-3. **Reunión con Nicolás:** todo en `lectura-reunion-nicolas.md` (raíz, local): N1 a N28, precio, Supabase Pro, D3 y E. Al final,
-   instalar la prueba con el pendrive apuntando a **PRUEBA**.
-4. **Después de la reunión:** sus respuestas a `openspec/domain/respuestas-del-dueno.md` y decidir el próximo change. Panorama:
-   Engram `plan/remaining-work-panorama`.
+1. **2026-12-27, temprano:** Tomás lee `lectura-reunion-nicolas.md` ("El orden de la reunión", "Lo que le da valor", parte D "Dónde
+   guardamos los datos" y los puntos 1 a 3 de la parte A) y despausa **PRUEBA**. Después, el asistente abre el sistema y ensayan la
+   muestra paso a paso.
+2. **Antes de la reunión, Tomás:** precio y si hay abono (lo define el equipo; si no hay abono, ajustar las frases de la parte D que lo
+   nombran), imprimir la guía y tener el pendrive.
+3. **Reunión:** el orden está en `lectura-reunion-nicolas.md`. Al final se instala la prueba apuntando a **PRUEBA**, con datos
+   inventados. **No se cargan datos reales.**
+4. **Después:** sus respuestas a `openspec/domain/respuestas-del-dueno.md` y decidir el próximo change. Antes de cargar datos reales
+   hacen falta la copia automática probada (o la VPS, si la elige) y `carga-inicial`, que depende de su Excel. Panorama: Engram
+   `plan/remaining-work-panorama`.
 
 ## Pendientes / bloqueos
 
@@ -41,7 +43,9 @@ El CI del push de #201 a `develop` estaba corriendo al cerrar: confirmarlo. Engr
   `lectura-reunion-nicolas.md`; `openspec/domain/respuestas-del-dueno.md` §10.
 - **Pasar el proyecto de producción a una cuenta de Supabase a nombre de Nicolás, antes de cargar datos reales**, con Volkode
   invitado como miembro. No transferir nada antes de la reunión. Engram `decisions/supabase-ownership`.
-- **Producción no tiene backups** (plan gratis) y se pausa después de una semana sin uso. Pro recomendado con convicción fuerte.
+- **Producción no tiene backups** (plan gratis) y se pausa después de una semana con poca actividad. Se le propone a Nicolás seguir
+  gratis con una copia diaria nuestra, o una VPS de Hostinger, y elige él. **El script de copia no está hecho.** Engram
+  `decisions/free-plus-backup-script`.
 - **La guía de uso** es `docs/guia-de-uso.md`. El PDF (`C:\Users\buffa\Downloads\Guia de uso - Sistema de alquileres.pdf`) no va al
   repo: si la guía cambia, regenerarlo (HTML propio + `msedge --headless --print-to-pdf`; no hay librería de Markdown en Python).
   Ya menciona el selector de mes, la búsqueda mientras se escribe y el DNI. Cómo se arma el PDF: Engram
@@ -76,8 +80,8 @@ El CI del push de #201 a `develop` estaba corriendo al cerrar: confirmarlo. Engr
 
 | | |
 |---|---|
-| **Docker** | No para esperar a Nicolás ni para la reunión. Sí para cualquier cambio que toque `Inmobiliaria.Infrastructure` |
-| **Supabase** | **PRUEBA** despausada antes de mostrarle el sistema a Nicolás y mientras dure la prueba en sus PC. Producción no se toca |
+| **Docker** | No para el ensayo ni para la reunión. Sí para cualquier cambio que toque `Inmobiliaria.Infrastructure` |
+| **Supabase** | **PRUEBA** despausada el 27/12 para el ensayo, el 28/12 para la reunión y mientras dure la prueba en sus PC. No se comprobó: puede estar pausada. Producción no se toca |
 | **Límite diario** | Tomás pasa el porcentaje al arrancar |
 
 ## Para retomar
