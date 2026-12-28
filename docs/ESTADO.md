@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-26 (cierre), con #201 mergeado_
+_Última actualización: 2026-12-28 (cierre, antes de la reunión), con #202 mergeado_
 
 > Este archivo **apunta**, no resume. El estado real de una implementación vive en
 > `openspec/changes/<change>/tasks.md`, y el porqué de cada decisión vive en Engram.
@@ -8,30 +8,38 @@ _Última actualización: 2026-12-26 (cierre), con #201 mergeado_
 
 ## En qué estamos
 
-**Preparando la reunión con Nicolás: lunes 2026-12-28 a las 3:30.** No hay changes abiertos ni nada por programar que no dependa de
-él. `develop` está en `b5ae973` (#201), con el CI en success. El 26/12 no se tocó código: solo `lectura-reunion-nicolas.md` (raíz,
-local, no está en GitHub). Engram `decisions/meeting-2026-12-28-plan`, `decisions/free-plus-backup-script`,
-`decisions/vps-vs-supabase-pro`.
+**La reunión con Nicolás es hoy, lunes 2026-12-28, a las 3:30.** No hay changes abiertos. El recorrido por las pantallas ya se ensayó.
+Todo lo que Tomás va a decir y preguntar está en `lectura-guion-nicolas.md` (raíz, local, no está en GitHub); el detalle y los
+porqués siguen en `lectura-reunion-nicolas.md`.
+
+**PR pendiente de abrir, desde `ramatomy`:** la ventana principal maximizada (`src/Inmobiliaria.Desktop/MainWindow.xaml`), la
+corrección del RIPTE en `docs/guia-de-uso.md` y este archivo. Se abre después de la reunión; el asistente pasa el título y la
+descripción con todo lo que tenga la rama (`git log origin/develop..HEAD`).
 
 ## Próximos pasos
 
-1. **2026-12-27, temprano:** Tomás lee `lectura-reunion-nicolas.md` ("El orden de la reunión", "Lo que le da valor", parte D "Dónde
-   guardamos los datos" y los puntos 1 a 3 de la parte A) y despausa **PRUEBA**. Después, el asistente abre el sistema y ensayan la
-   muestra paso a paso.
-2. **Antes de la reunión, Tomás:** precio y si hay abono (lo define el equipo; si no hay abono, ajustar las frases de la parte D que lo
-   nombran), imprimir la guía y tener el pendrive.
-3. **Reunión:** el orden está en `lectura-reunion-nicolas.md`. Al final se instala la prueba apuntando a **PRUEBA**, con datos
-   inventados. **No se cargan datos reales.**
-4. **Después:** sus respuestas a `openspec/domain/respuestas-del-dueno.md` y decidir el próximo change. Antes de cargar datos reales
-   hacen falta la copia automática probada (o la VPS, si la elige) y `carga-inicial`, que depende de su Excel. Panorama: Engram
-   `plan/remaining-work-panorama`.
+1. **Cuando Tomás avise, con su compañero:** repasar `lectura-guion-nicolas.md` pregunta por pregunta (P1 a P34, sin P33). Cada una la
+   contestan ellos y se saca, o queda para Nicolás. Definen también el precio (en blanco en la sección 7) y el mantenimiento.
+2. **Antes de salir, Tomás:** buscar la contraseña provisoria de `nicolas` en PRUEBA o reiniciarla desde Usuarios (nunca pasarla por el
+   chat), imprimir la guía nueva, tener abierto el mail del aviso del 01/12 y llevar el pendrive.
+3. **En la reunión:** Tomás pide cada tema por el chat ("pasame las preguntas", "pasame ARCA") y el asistente le muestra **solo ese
+   tema**, corto y listo para leer en voz alta. Él contesta con el número de la pregunta y el asistente anota. ARCA va después de todas
+   las preguntas. **No se cargan datos reales.**
+4. **Después:** las respuestas a `openspec/domain/respuestas-del-dueno.md`, el PR pendiente y decidir el próximo change.
+   Candidatos: Avisos (Engram `discovery/avisos-gaps-2026-12-28`), que "Anular un cobro" busque por inquilino, `carga-inicial` y la
+   copia automática. Panorama: Engram `plan/remaining-work-panorama`.
 
 ## Pendientes / bloqueos
 
 - **La carpeta para el pendrive** es `C:\Users\buffa\Downloads\SistemaInmobiliaria-PRUEBA`, copiada idéntica a
-  `D:\SistemaInmobiliaria-PRUEBA`, con el código de #200 (#201 es solo la guía). Si cambia el código, regenerarla. Para regenerarla: Engram `decisions/trial-install-package`. `dotnet publish` copia el
+  `D:\SistemaInmobiliaria-PRUEBA`, regeneradas el 28/12 con el cambio de `MainWindow.xaml`. Si cambia el código, regenerarlas. Para regenerarla: Engram `decisions/trial-install-package`. `dotnet publish` copia el
   `appsettings.json` del repo, que apunta a **producción**: siempre reemplazarlo y pasar el `grep` de abajo antes de copiarla.
   En cada PC: copiar a `C:\SistemaInmobiliaria`, acceso directo, y "Más información → Ejecutar de todas formas".
+- **Para mostrar el sistema en PRUEBA:** el contrato es "Sosa, Ana" de **San Martín 345**, no el de Mitre 88. Tiene un ajuste listo
+  (de $ 500.000 a $ 530.498) y debe diciembre: $ 680.000 el 28/12, y $ 10.000 más por cada día. No confirmar el ajuste ni el cobro
+  antes de la reunión. Orden: Contratos, Ajustes, Mora, Avisos, Caja, Cobros recientes. En Avisos, no tocar "Enviar".
+- **Avisos tiene dos faltantes:** no existe el mail del día 1 para todos, y saltea los contratos con fecha de corte. No programar nada
+  antes de ver un mail real de Nicolás (P6). Engram `discovery/avisos-gaps-2026-12-28`.
 - **Nada de saldo a favor, saldo deudor ni índices propios antes del sí de Nicolás.** Engram
   `decisions/cash-desk-credit-debit-balance`.
 - **Depósito en garantía y Reserva** quedaron como N27 ("¿Los usás?", sin detalles) y las estadísticas como N28, en
@@ -43,8 +51,8 @@ local, no está en GitHub). Engram `decisions/meeting-2026-12-28-plan`, `decisio
   `lectura-reunion-nicolas.md`; `openspec/domain/respuestas-del-dueno.md` §10.
 - **Pasar el proyecto de producción a una cuenta de Supabase a nombre de Nicolás, antes de cargar datos reales**, con Volkode
   invitado como miembro. No transferir nada antes de la reunión. Engram `decisions/supabase-ownership`.
-- **Producción no tiene backups** (plan gratis) y se pausa después de una semana con poca actividad. Se le propone a Nicolás seguir
-  gratis con una copia diaria nuestra, o una VPS de Hostinger, y elige él. **El script de copia no está hecho.** Engram
+- **Producción no tiene backups** (plan gratis) y se pausa después de una semana con poca actividad. Se le propone a Nicolás arrancar
+  gratis con una copia diaria nuestra; la VPS, solo si prefiere otra cosa. **El script de copia no está hecho.** Engram
   `decisions/free-plus-backup-script`.
 - **La guía de uso** es `docs/guia-de-uso.md`. El PDF (`C:\Users\buffa\Downloads\Guia de uso - Sistema de alquileres.pdf`) no va al
   repo: si la guía cambia, regenerarlo (HTML propio + `msedge --headless --print-to-pdf`; no hay librería de Markdown en Python).
@@ -81,7 +89,7 @@ local, no está en GitHub). Engram `decisions/meeting-2026-12-28-plan`, `decisio
 | | |
 |---|---|
 | **Docker** | No para el ensayo ni para la reunión. Sí para cualquier cambio que toque `Inmobiliaria.Infrastructure` |
-| **Supabase** | **PRUEBA** despausada el 27/12 para el ensayo, el 28/12 para la reunión y mientras dure la prueba en sus PC. No se comprobó: puede estar pausada. Producción no se toca |
+| **Supabase** | **PRUEBA** despausada (andaba el 28/12 a la mañana) para la reunión y mientras dure la prueba en sus PC. Producción no se toca |
 | **Límite diario** | Tomás pasa el porcentaje al arrancar |
 
 ## Para retomar
@@ -103,7 +111,7 @@ dotnet ef migrations has-pending-model-changes -p src/Inmobiliaria.Infrastructur
 grep -oE "chygrzoqmcqpncogeiuz|bwiqgfhokolndygqkchp" /c/Users/buffa/Downloads/SistemaInmobiliaria-PRUEBA/appsettings.json
 ```
 
-Esperado en `develop` con #201: **Domain 868, Presentation 958 e Infrastructure 973 pasados, 0 fallas, 0 omitidos** (corrida
+Esperado en `develop` con #202: **Domain 868, Presentation 958 e Infrastructure 973 pasados, 0 fallas, 0 omitidos** (corrida
 completa con Docker el 2026-12-04), build sin advertencias. El modelo en sintonía con `20261113165451_RevokeSupabaseApiRoles`.
 
 **Leer la salida por el contador de errores o el código de salida, nunca por un patrón.** En esta máquina dotnet responde en
@@ -114,7 +122,7 @@ español ("Superado", "Con error", "Omitido").
 | Para qué | Dónde |
 |---|---|
 | Cómo trabajamos | `CLAUDE.md` (raíz) |
-| Todo lo de la reunión | `lectura-reunion-nicolas.md` (raíz, local) |
+| La reunión | `lectura-guion-nicolas.md` (raíz, local); el detalle, en `lectura-reunion-nicolas.md` |
 | La carpeta para instalar la prueba | `C:\Users\buffa\Downloads\SistemaInmobiliaria-PRUEBA` |
 | La guía del personal | `docs/guia-de-uso.md` |
 | Lecciones de pantallas (22) | `memory/wpf-screen-lessons.md` |
