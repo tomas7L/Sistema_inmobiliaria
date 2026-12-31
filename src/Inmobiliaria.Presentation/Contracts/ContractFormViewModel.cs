@@ -794,9 +794,10 @@ public sealed partial class ContractFormViewModel : ObservableObject
     /// <summary>The contract as it stands, shown on the form so it is corrected rather than typed again (canvas "Editar contrato").</summary>
     private void Fill(ContractDetail standing, IReadOnlyList<PartyListing> people, IReadOnlyList<UnitListing> units)
     {
-        // A person the list no longer offers still shows, by the name the contract gives them.
+        // A person the list no longer offers still shows, by the name the contract gives them: already built, so it is
+        // carried as a business name, which is shown as it is.
         PartyListing Person(ContractPartyLine line) =>
-            people.FirstOrDefault(p => p.Id == line.PartyId) ?? new PartyListing(line.PartyId, string.Empty, line.Name, null, null, null, null, null);
+            people.FirstOrDefault(p => p.Id == line.PartyId) ?? new PartyListing(line.PartyId, null, null, null, null, null, null, null) { Kind = PartyKind.Company, BusinessName = line.Name };
 
         IEnumerable<PartyListing> InRole(PartyRole role) => standing.Parties.Where(p => p.Role == role).Select(Person);
 
@@ -1056,11 +1057,11 @@ public sealed partial class ContractFormViewModel : ObservableObject
 
     private static PickerOption<PartyListing> DescribeParty(PartyListing person)
     {
-        var name = $"{person.LastName}, {person.FirstName}";
+        var name = person.ListName;
         var roles = person.ActiveRoles.Count == 0 ? null : string.Join(", ", person.ActiveRoles.Select(Formats.Role));
 
         return new PickerOption<PartyListing>(
-            person, name, roles, TextFold.Fold($"{name} {person.FirstName} {person.LastName} {person.Dni} {person.Cuil}"));
+            person, name, roles, TextFold.Fold($"{name} {person.FullName} {person.Dni} {person.Cuil}"));
     }
 
     private static PickerOption<UnitListing> DescribeUnit(UnitListing unit)

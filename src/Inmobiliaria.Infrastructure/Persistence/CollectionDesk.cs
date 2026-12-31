@@ -416,7 +416,7 @@ public sealed class CollectionDesk : ICollectionDesk
     }
 
     /// <summary>A party as the recibo names it. Shared with the go-live list.</summary>
-    internal static string DescribeParty(Party party) => $"{party.LastName}, {party.FirstName}";
+    internal static string DescribeParty(Party party) => party.ListName;
 
     /// <summary>A unit as the recibo describes it. Shared with the go-live list.</summary>
     internal static string DescribeUnit(Unit unit)

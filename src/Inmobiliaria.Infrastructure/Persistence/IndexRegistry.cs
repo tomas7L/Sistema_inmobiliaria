@@ -169,7 +169,7 @@ public sealed class IndexRegistry : IIndexRegistry
                 from contractParty in _context.ContractParties
                 join party in _context.Parties on contractParty.PartyId equals party.Id
                 where contractIds.Contains(contractParty.ContractId) && contractParty.Role == PartyRole.Tenant
-                select new { contractParty.ContractId, party.FirstName, party.LastName })
+                select new { contractParty.ContractId, Party = party })
             .AsNoTracking()
             .ToListAsync(ct);
 
@@ -179,7 +179,7 @@ public sealed class IndexRegistry : IIndexRegistry
             .Select(row => new AffectedAdjustment(
                 row.Adjustment.Id,
                 row.Adjustment.ContractId,
-                tenants.Where(t => t.ContractId == row.Adjustment.ContractId).Select(t => $"{t.FirstName} {t.LastName}").FirstOrDefault(),
+                tenants.Where(t => t.ContractId == row.Adjustment.ContractId).Select(t => t.Party.FullName).FirstOrDefault(),
                 row.Adjustment.EffectiveDate,
                 row.Used))
             .ToList();

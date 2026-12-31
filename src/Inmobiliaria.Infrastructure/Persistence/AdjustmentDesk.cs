@@ -460,10 +460,10 @@ public sealed class AdjustmentDesk : IAdjustmentDesk
         ?? new ContractAccount(Guid.NewGuid(), contractId);
 
     private async Task<string?> TenantNameAsync(Guid contractId, CancellationToken ct) =>
-        await _context.ContractParties.AsNoTracking()
+        (await _context.ContractParties.AsNoTracking()
             .Where(cp => cp.ContractId == contractId && cp.Role == PartyRole.Tenant)
-            .Join(_context.Parties.AsNoTracking(), cp => cp.PartyId, p => p.Id, (cp, p) => p.FirstName + " " + p.LastName)
-            .FirstOrDefaultAsync(ct);
+            .Join(_context.Parties.AsNoTracking(), cp => cp.PartyId, p => p.Id, (cp, p) => p)
+            .FirstOrDefaultAsync(ct))?.FullName;
 
     private async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IEnumerable<Guid> indexIds, CancellationToken ct)
     {

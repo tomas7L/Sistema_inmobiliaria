@@ -250,9 +250,7 @@
                                 Command="{Binding Tag.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"
                                 Visibility="{Binding Tag.CanRemove, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}" />
-                        <TextBlock VerticalAlignment="Center" FontWeight="Bold">
-                            <Run Text="{Binding LastName, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding FirstName, Mode=OneWay}" />
-                        </TextBlock>
+                        <TextBlock Text="{Binding ListName}" VerticalAlignment="Center" FontWeight="Bold" />
                     </DockPanel>
                 </Border>
                 <TextBlock Style="{StaticResource FieldError}">
@@ -400,9 +398,7 @@
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <TextBlock VerticalAlignment="Center" FontWeight="Bold">
-                                    <Run Text="{Binding Tenant.LastName, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding Tenant.FirstName, Mode=OneWay}" />
-                                </TextBlock>
+                                <TextBlock Text="{Binding Tenant.ListName}" VerticalAlignment="Center" FontWeight="Bold" />
                             </DockPanel>
                         </Border>
                         <ContentControl Content="{Binding TenantPicker}" ContentTemplate="{StaticResource Picker}"

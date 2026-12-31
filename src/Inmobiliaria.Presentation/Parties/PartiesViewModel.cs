@@ -301,8 +301,8 @@ public sealed partial class PartiesViewModel : ObservableObject
         Saved = null;
         Editing = row;
         IsFormOpen = true;
-        FirstName = row.Listing.FirstName;
-        LastName = row.Listing.LastName;
+        FirstName = row.Listing.FirstName ?? string.Empty;
+        LastName = row.Listing.LastName ?? string.Empty;
         Dni = row.Listing.Dni ?? string.Empty;
         Cuil = row.Listing.Cuil ?? string.Empty;
         Email = row.Listing.Email ?? string.Empty;
@@ -384,7 +384,9 @@ public sealed partial class PartiesViewModel : ObservableObject
             return;
         }
 
-        if (!_warningsAccepted && PartyDraftRules.Warnings(Draft()) is { Count: > 0 } warnings)
+        // The kind is not on this form yet, so a name that looks like a company's has nothing to choose (personas-juridicas, PR 2).
+        var warnings = PartyDraftRules.Warnings(Draft()).Where(w => w != PartyWarning.LooksLikeCompany).ToList();
+        if (!_warningsAccepted && warnings.Count > 0)
         {
             _warningFromPort = false;
             Warning = string.Join(" ", warnings.Select(w => w.OperatorText()));
@@ -592,8 +594,8 @@ public sealed class PartyRow
 
     public string? Cuil => Listing.Cuil;
 
-    /// <summary>"Last, first", as the list's "Apellido y nombre" column reads.</summary>
-    public string ListName => $"{Listing.LastName}, {Listing.FirstName}";
+    /// <summary>"Last, first", or a company's business name, as the list's column reads.</summary>
+    public string ListName => Listing.ListName;
 
     public string? Email => Listing.Email;
 

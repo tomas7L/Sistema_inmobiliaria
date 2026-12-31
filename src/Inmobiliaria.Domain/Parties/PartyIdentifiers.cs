@@ -42,6 +42,20 @@ public static class PartyIdentifiers
         return digit != 10 && (digit == 11 ? 0 : digit) == normalized[CuilDigits - 1] - '0';
     }
 
+    /// <summary>
+    /// The kind a normalized CUIL or CUIT belongs to by its first two digits, or null for a prefix of neither list. New prefixes
+    /// may be added by ARCA, so an unknown one is never a reason to refuse (personas-juridicas spec Decision 7).
+    /// </summary>
+    public static PartyKind? KindOf(string? normalized) =>
+        normalized is not { Length: CuilDigits }
+            ? null
+            : normalized[..2] switch
+            {
+                "20" or "23" or "24" or "27" => PartyKind.Person,
+                "30" or "33" or "34" => PartyKind.Company,
+                _ => null,
+            };
+
     private static string? Strip(string? typed)
     {
         if (typed is null)
