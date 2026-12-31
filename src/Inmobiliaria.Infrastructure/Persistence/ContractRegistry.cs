@@ -326,7 +326,7 @@ public sealed partial class ContractRegistry : IContractRegistry
     /// <summary>The warning for a tenant the notices cannot reach (spec Decision 51), or none.</summary>
     private static IEnumerable<ContractWarning> WithoutEmail(Party tenant) =>
         string.IsNullOrWhiteSpace(tenant.Email)
-            ? [new ContractWarning(ContractWarningKind.TenantWithoutEmail, Person: $"{tenant.FirstName} {tenant.LastName}")]
+            ? [new ContractWarning(ContractWarningKind.TenantWithoutEmail, Person: tenant.FullName)]
             : [];
 }
 

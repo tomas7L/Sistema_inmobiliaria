@@ -54,8 +54,10 @@ public sealed class PartyRegistry : IPartyRegistry
         }
 
         var clean = draft.Normalized();
-        var party = new Party(
-            Guid.NewGuid(), clean.FirstName!, clean.LastName!, clean.Dni, clean.Cuil, clean.Email, clean.PhoneNumber, clean.Domicile);
+        var party = clean.Kind == PartyKind.Company
+            ? Party.Company(Guid.NewGuid(), clean.BusinessName!, clean.Cuil!, clean.Email, clean.PhoneNumber, clean.Domicile)
+            : new Party(
+                Guid.NewGuid(), clean.FirstName!, clean.LastName!, clean.Dni, clean.Cuil, clean.Email, clean.PhoneNumber, clean.Domicile);
         _context.Parties.Add(party);
 
         return await SaveAsync(party, clean, ct);
@@ -77,7 +79,15 @@ public sealed class PartyRegistry : IPartyRegistry
         }
 
         var clean = draft.Normalized();
-        party.CorrectIdentity(clean.FirstName!, clean.LastName!, clean.Dni, clean.Cuil);
+        if (clean.Kind == PartyKind.Company)
+        {
+            party.CorrectAsCompany(clean.BusinessName!, clean.Cuil!);
+        }
+        else
+        {
+            party.CorrectIdentity(clean.FirstName!, clean.LastName!, clean.Dni, clean.Cuil);
+        }
+
         party.UpdateContactInfo(clean.Email, clean.PhoneNumber, clean.Domicile);
 
         return await SaveAsync(party, clean, ct);
@@ -122,14 +132,15 @@ public sealed class PartyRegistry : IPartyRegistry
     /// <summary>Identifiers are normalized here too, since rows from before this rule may still hold dots.</summary>
     private static IEnumerable<string> SearchFields(Party party) =>
     [
-        $"{party.FirstName} {party.LastName}",
-        $"{party.LastName} {party.FirstName}",
-        $"{party.LastName}, {party.FirstName}",
+        party.FullName,
+        SortKey(party),
+        party.ListName,
         PartyIdentifiers.NormalizeDni(party.Dni) ?? string.Empty,
         PartyIdentifiers.NormalizeCuil(party.Cuil) ?? string.Empty,
     ];
 
-    private static string SortKey(Party party) => $"{party.LastName} {party.FirstName}";
+    private static string SortKey(Party party) =>
+        party.Kind == PartyKind.Company ? party.ListName : $"{party.LastName} {party.FirstName}";
 
     private static string TieBreak(Party party) => party.Id.ToString();
 }

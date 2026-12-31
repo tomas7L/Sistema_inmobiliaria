@@ -43,7 +43,7 @@ public sealed class UnitRegistry : IUnitRegistry
                             from contractParty in _context.ContractParties
                             join party in _context.Parties on contractParty.PartyId equals party.Id
                             where contractParty.ContractId == contract.Id && contractParty.Role == PartyRole.Tenant
-                            select new { party.FirstName, party.LastName }).FirstOrDefault(),
+                            select party).FirstOrDefault(),
                     }).FirstOrDefault(),
             })
             .ToListAsync(ct);
@@ -57,7 +57,7 @@ public sealed class UnitRegistry : IUnitRegistry
                     ? null
                     : new UnitCoverage(
                         row.Covering.Status,
-                        row.Covering.Tenant is null ? null : $"{row.Covering.Tenant.FirstName} {row.Covering.Tenant.LastName}",
+                        row.Covering.Tenant?.FullName,
                         row.Covering.PlannedMoveOutDate)))
             .OrderBy(listing => AccountSearch.Fold(listing.AddressText), StringComparer.Ordinal)
             .ThenBy(listing => listing.Id)

@@ -424,6 +424,25 @@ public sealed class IndexRegistryTests
         return (contract, adjustment.Id);
     }
 
+    /// <summary>personas-juridicas spec Test 10: a company as tenant is named as typed.</summary>
+    [SkippableFact]
+    public async Task AnAffectedAdjustment_NamesACompanyAsTyped()
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+        await using var world = await WorldAsync();
+        var ipc = await IndexIdAsync(world, "IPC");
+        var august = await AddedAsync(Registry(world).AddAsync(ipc, August, 9_440m, false));
+        var (contract, _) = await SeedConfirmedAsync(world, ipc, July, 9_000m, August, 9_440m, "Maria");
+        await using (var change = world.NewContext())
+        {
+            var tenantId = (await change.ContractParties.SingleAsync(p => p.ContractId == contract.Id && p.Role == PartyRole.Tenant)).PartyId;
+            (await change.Parties.SingleAsync(p => p.Id == tenantId)).CorrectAsCompany("3 Hermanos S.R.L.", "30111111118");
+            await change.SaveChangesAsync();
+        }
+
+        Assert.Equal("3 Hermanos S.R.L.", Assert.Single(await Registry(world).ListAffectedAdjustmentsAsync(august.Id, 9_400m)).TenantName);
+    }
+
     [SkippableFact]
     public async Task CorrectingAnIndex_ListsTheAdjustmentThatUsedIt_AndChangesNoRent()
     {

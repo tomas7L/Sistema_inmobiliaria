@@ -637,6 +637,10 @@ namespace Inmobiliaria.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BusinessName")
+                        .HasColumnType("text")
+                        .HasColumnName("business_name");
+
                     b.Property<string>("Cuil")
                         .HasColumnType("text")
                         .HasColumnName("cuil");
@@ -654,12 +658,18 @@ namespace Inmobiliaria.Infrastructure.Persistence.Migrations
                         .HasColumnName("email");
 
                     b.Property<string>("FirstName")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("first_name");
 
-                    b.Property<string>("LastName")
+                    b.Property<string>("Kind")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Person")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastName")
                         .HasColumnType("text")
                         .HasColumnName("last_name");
 
@@ -680,7 +690,10 @@ namespace Inmobiliaria.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_parties_dni")
                         .HasFilter("dni IS NOT NULL");
 
-                    b.ToTable("parties", (string)null);
+                    b.ToTable("parties", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_parties_kind", "(kind = 'Person' AND first_name IS NOT NULL AND last_name IS NOT NULL AND business_name IS NULL) OR (kind = 'Company' AND business_name IS NOT NULL AND cuil IS NOT NULL AND first_name IS NULL AND last_name IS NULL AND dni IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Inmobiliaria.Domain.Units.Unit", b =>

@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Net.Mail;
 using System.Text.RegularExpressions;
+using Inmobiliaria.Domain.Shared;
 
 namespace Inmobiliaria.Domain.Parties;
 
-/// <summary>A person as the operator typed them, on the way to being created or corrected.</summary>
+/// <summary>A person or company as the operator typed it, on the way to being created or corrected.</summary>
 public sealed record PartyDraft(
     string? FirstName,
     string? LastName,
@@ -11,17 +13,28 @@ public sealed record PartyDraft(
     string? Cuil = null,
     string? Email = null,
     string? PhoneNumber = null,
-    string? Domicile = null)
+    string? Domicile = null,
+    PartyKind Kind = PartyKind.Person,
+    string? BusinessName = null)
 {
-    /// <summary>Names trimmed, identifiers normalized and anything blank made absent: what gets stored once checked.</summary>
-    public PartyDraft Normalized() => new(
-        FirstName?.Trim() ?? string.Empty,
-        LastName?.Trim() ?? string.Empty,
-        PartyIdentifiers.NormalizeDni(Dni),
-        PartyIdentifiers.NormalizeCuil(Cuil),
-        Absent(Email),
-        Absent(PhoneNumber),
-        Absent(Domicile));
+    /// <summary>
+    /// Names trimmed, identifiers normalized and anything blank made absent: what gets stored once checked. The fields of the kind
+    /// not chosen are dropped, whatever was typed in them (personas-juridicas spec Decision 11).
+    /// </summary>
+    public PartyDraft Normalized()
+    {
+        var isCompany = Kind == PartyKind.Company;
+        return new PartyDraft(
+            isCompany ? null : FirstName?.Trim() ?? string.Empty,
+            isCompany ? null : LastName?.Trim() ?? string.Empty,
+            isCompany ? null : PartyIdentifiers.NormalizeDni(Dni),
+            PartyIdentifiers.NormalizeCuil(Cuil),
+            Absent(Email),
+            Absent(PhoneNumber),
+            Absent(Domicile),
+            Kind,
+            isCompany ? BusinessName?.Trim() ?? string.Empty : null);
+    }
 
     private static string? Absent(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }
@@ -31,6 +44,7 @@ public enum PartyField
 {
     FirstName,
     LastName,
+    BusinessName,
     Dni,
     Cuil,
     Phone,
@@ -52,12 +66,16 @@ public enum PartyWarning
 
     /// <summary>A DNI was given and no CUIL or CUIT.</summary>
     DniWithoutCuil,
+
+    /// <summary>A person whose name ends in SA, SRL or SAS (personas-juridicas spec Decision 10).</summary>
+    LooksLikeCompany,
 }
 
 /// <summary>The form's rules, pure and without a database (design D19). Duplicates need data, so the adapter finds those.</summary>
 public static partial class PartyDraftRules
 {
     public const int MaximumNameLength = 60;
+    public const int MaximumBusinessNameLength = 120;
     public const int MaximumDomicileLength = 120;
     private const int MinimumPhoneDigits = 8;
     private const int MaximumPhoneDigits = 15;
@@ -73,8 +91,15 @@ public static partial class PartyDraftRules
         var clean = draft.Normalized();
         var problems = new List<PartyProblem>();
 
-        AddName(problems, PartyField.FirstName, clean.FirstName!);
-        AddName(problems, PartyField.LastName, clean.LastName!);
+        if (clean.Kind == PartyKind.Company)
+        {
+            AddBusinessName(problems, clean.BusinessName!);
+        }
+        else
+        {
+            AddName(problems, PartyField.FirstName, clean.FirstName!);
+            AddName(problems, PartyField.LastName, clean.LastName!);
+        }
 
         if (clean.Dni is not null && !PartyIdentifiers.IsValidDni(clean.Dni))
         {
@@ -85,6 +110,18 @@ public static partial class PartyDraftRules
         {
             var elevenDigits = clean.Cuil.Length == 11 && clean.Cuil.All(char.IsAsciiDigit);
             problems.Add(new PartyProblem(PartyField.Cuil, elevenDigits ? PartyRefusal.CuilInvalid : PartyRefusal.CuilWrongLength));
+        }
+        else if (clean.Cuil is null)
+        {
+            if (clean.Kind == PartyKind.Company)
+            {
+                problems.Add(new PartyProblem(PartyField.Cuil, PartyRefusal.CuitMissing));
+            }
+        }
+        else if (PartyIdentifiers.KindOf(clean.Cuil) is { } owner && owner != clean.Kind)
+        {
+            problems.Add(new PartyProblem(
+                PartyField.Cuil, owner == PartyKind.Company ? PartyRefusal.CuitOfACompany : PartyRefusal.CuilOfAPerson));
         }
 
         if (clean.PhoneNumber is not null && !IsValidPhone(clean.PhoneNumber))
@@ -113,24 +150,41 @@ public static partial class PartyDraftRules
     /// <summary>
     /// What may be a typing error but may be true (Decisions 46 and 47), for a draft with no problems: the operator confirms it.
     /// </summary>
-    public static IReadOnlyList<PartyWarning> Warnings(PartyDraft draft)
+    /// <param name="draft">What was typed.</param>
+    /// <param name="stored">
+    /// The party being corrected, or null for a new one. A person already saved under this same name was confirmed then, so the name
+    /// is not questioned again.
+    /// </param>
+    public static IReadOnlyList<PartyWarning> Warnings(PartyDraft draft, PartyListing? stored = null)
     {
         ArgumentNullException.ThrowIfNull(draft);
 
         var clean = draft.Normalized();
-        if (clean.Dni is null || !PartyIdentifiers.IsValidDni(clean.Dni))
+        if (clean.Kind == PartyKind.Company)
         {
             return [];
         }
 
-        if (clean.Cuil is null)
+        var warnings = new List<PartyWarning>();
+        var sameName = stored is { Kind: PartyKind.Person } && stored.FirstName == clean.FirstName && stored.LastName == clean.LastName;
+        if (!sameName && (EndsLikeACompany(clean.FirstName!) || EndsLikeACompany(clean.LastName!)))
         {
-            return [PartyWarning.DniWithoutCuil];
+            warnings.Add(PartyWarning.LooksLikeCompany);
         }
 
-        return PartyIdentifiers.IsValidCuil(clean.Cuil) && clean.Cuil[2..10] != clean.Dni.PadLeft(8, '0')
-            ? [PartyWarning.CuilDoesNotCarryDni]
-            : [];
+        if (clean.Dni is not null && PartyIdentifiers.IsValidDni(clean.Dni))
+        {
+            if (clean.Cuil is null)
+            {
+                warnings.Add(PartyWarning.DniWithoutCuil);
+            }
+            else if (PartyIdentifiers.IsValidCuil(clean.Cuil) && clean.Cuil[2..10] != clean.Dni.PadLeft(8, '0'))
+            {
+                warnings.Add(PartyWarning.CuilDoesNotCarryDni);
+            }
+        }
+
+        return warnings;
     }
 
     /// <summary>
@@ -186,6 +240,29 @@ public static partial class PartyDraftRules
         }
     }
 
+    /// <summary>Anything a registered name may hold but a semicolon, which parts the lessors of a recibo, and a line break.</summary>
+    private static void AddBusinessName(List<PartyProblem> problems, string name)
+    {
+        if (name.Length == 0)
+        {
+            problems.Add(new PartyProblem(PartyField.BusinessName, PartyRefusal.BusinessNameMissing));
+        }
+        else if (name.Length > MaximumBusinessNameLength)
+        {
+            problems.Add(new PartyProblem(PartyField.BusinessName, PartyRefusal.BusinessNameTooLong));
+        }
+        else if (!name.Any(char.IsLetter) || name.Any(BreaksALine) || name.Contains(';', StringComparison.Ordinal))
+        {
+            problems.Add(new PartyProblem(PartyField.BusinessName, PartyRefusal.BusinessNameInvalid));
+        }
+    }
+
+    private static bool BreaksALine(char c) =>
+        char.IsControl(c) || char.GetUnicodeCategory(c) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+
+    private static bool EndsLikeACompany(string name) =>
+        CompanyEnding().IsMatch(TextFold.Fold(name).Replace(".", string.Empty, StringComparison.Ordinal));
+
     private static bool IsValidPhone(string phone)
     {
         var digits = phone.Count(char.IsAsciiDigit);
@@ -195,6 +272,10 @@ public static partial class PartyDraftRules
     /// <summary>Letters of any language with their accents, space, both apostrophes, hyphen and dot.</summary>
     [GeneratedRegex(@"^[\p{L}\p{M} '’.\-]+$")]
     private static partial Regex NameCharacters();
+
+    /// <summary>SA, SRL or SAS as the last word of folded text without dots, also typed letter by letter ("S. A.").</summary>
+    [GeneratedRegex(@"(^|\s)s\s*(a|r\s*l|a\s*s)\s*$")]
+    private static partial Regex CompanyEnding();
 
     /// <summary>An optional leading plus, then digits, spaces, hyphens and parentheses.</summary>
     [GeneratedRegex(@"^\+?[0-9 ()\-]+$")]

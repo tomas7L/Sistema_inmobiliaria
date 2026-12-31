@@ -170,6 +170,23 @@ public sealed class AdjustmentDeskTests
 
     // ---- Test 71: a figure that cannot be stored is refused in the operator's words, never the generic error --------------
 
+    /// <summary>personas-juridicas spec Test 10: a company as tenant is named as typed.</summary>
+    [SkippableFact]
+    public async Task ACompanyAsTenant_IsNamedAsTyped()
+    {
+        Skip.If(!_fixture.IsDockerAvailable, _fixture.SkipReason);
+        await using var world = await DeskWorld.CreateAsync(_fixture);
+        var seeded = await SeedAsync(world);
+        await using (var change = world.NewContext())
+        {
+            var tenantId = (await change.ContractParties.SingleAsync(p => p.ContractId == seeded.Contract && p.Role == PartyRole.Tenant)).PartyId;
+            (await change.Parties.SingleAsync(p => p.Id == tenantId)).CorrectAsCompany("3 Hermanos S.R.L.", "30111111118");
+            await change.SaveChangesAsync();
+        }
+
+        Assert.Equal("3 Hermanos S.R.L.", (await PreviewAsync(Desk(world, July, seeded.User), seeded.Contract)).TenantName);
+    }
+
     private static readonly DateOnly DecemberLevel = new(2025, 12, 1);
     private static readonly DateOnly JuneLevel = new(2026, 6, 1);
 

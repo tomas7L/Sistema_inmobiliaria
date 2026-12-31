@@ -23,14 +23,19 @@ public interface IPartyRegistry
 
 public sealed record PartyListing(
     Guid Id,
-    string FirstName,
-    string LastName,
+    string? FirstName,
+    string? LastName,
     string? Dni,
     string? Cuil,
     string? Email,
     string? PhoneNumber,
     string? Domicile)
 {
+    public PartyKind Kind { get; init; } = PartyKind.Person;
+
+    /// <summary>A company's business name; null for a person.</summary>
+    public string? BusinessName { get; init; }
+
     /// <summary>The roles this person holds on contracts in force, without repeats, in the enum's order. Filled by a search, and empty on what a write returns.</summary>
     public IReadOnlyList<PartyRole> ActiveRoles { get; init; } = [];
 
@@ -38,6 +43,8 @@ public sealed record PartyListing(
     public bool Equals(PartyListing? other) =>
         other is not null
         && Id == other.Id
+        && Kind == other.Kind
+        && BusinessName == other.BusinessName
         && FirstName == other.FirstName
         && LastName == other.LastName
         && Dni == other.Dni
@@ -47,9 +54,14 @@ public sealed record PartyListing(
         && Domicile == other.Domicile
         && ActiveRoles.SequenceEqual(other.ActiveRoles);
 
-    public override int GetHashCode() => HashCode.Combine(Id, FirstName, LastName, Dni, Cuil, Email, PhoneNumber, Domicile);
+    public override int GetHashCode() =>
+        HashCode.Combine(HashCode.Combine(Kind, BusinessName), Id, FirstName, LastName, Dni, Cuil, Email, HashCode.Combine(PhoneNumber, Domicile));
 
-    public string FullName => $"{FirstName} {LastName}";
+    /// <summary>"Surname, Name", or the business name.</summary>
+    public string ListName => PartyName.Of(Kind, FirstName, LastName, BusinessName).Listed;
+
+    /// <summary>"Name Surname", or the business name.</summary>
+    public string FullName => PartyName.Of(Kind, FirstName, LastName, BusinessName).Full;
 
     /// <summary>A person with neither identifier shows a warning (spec Decision 28).</summary>
     public bool HasNoIdentifier => Dni is null && Cuil is null;
@@ -59,7 +71,11 @@ public sealed record PartyListing(
         ArgumentNullException.ThrowIfNull(party);
 
         return new PartyListing(
-            party.Id, party.FirstName, party.LastName, party.Dni, party.Cuil, party.Email, party.PhoneNumber, party.Domicile);
+            party.Id, party.FirstName, party.LastName, party.Dni, party.Cuil, party.Email, party.PhoneNumber, party.Domicile)
+        {
+            Kind = party.Kind,
+            BusinessName = party.BusinessName,
+        };
     }
 }
 
@@ -71,6 +87,13 @@ public enum PartyRefusal
     NameInvalid,
 
     NameTooLong,
+
+    BusinessNameMissing,
+
+    /// <summary>A business name with no letter, or with a semicolon or a line break.</summary>
+    BusinessNameInvalid,
+
+    BusinessNameTooLong,
     DniInvalid,
 
     /// <summary>Eleven digits with a check digit that does not match.</summary>
@@ -78,6 +101,15 @@ public enum PartyRefusal
 
     /// <summary>Not eleven digits.</summary>
     CuilWrongLength,
+
+    /// <summary>A company without a CUIT.</summary>
+    CuitMissing,
+
+    /// <summary>A person given a number whose prefix is a company's.</summary>
+    CuitOfACompany,
+
+    /// <summary>A company given a number whose prefix is a person's.</summary>
+    CuilOfAPerson,
 
     PhoneInvalid,
     EmailInvalid,
@@ -121,6 +153,18 @@ public static class PartyRefusalText
             "Use solo letras, espacios, apóstrofo, guion o punto.",
         PartyRefusal.NameTooLong =>
             $"Puede tener hasta {PartyDraftRules.MaximumNameLength} caracteres.",
+        PartyRefusal.BusinessNameMissing =>
+            "Escriba la razón social.",
+        PartyRefusal.BusinessNameInvalid =>
+            "Debe tener al menos una letra y no puede llevar punto y coma.",
+        PartyRefusal.BusinessNameTooLong =>
+            $"La razón social puede tener hasta {PartyDraftRules.MaximumBusinessNameLength} caracteres.",
+        PartyRefusal.CuitMissing =>
+            "Escriba el CUIT de la persona jurídica.",
+        PartyRefusal.CuitOfACompany =>
+            "Ese CUIT es de una persona jurídica. Revise el número o el tipo elegido.",
+        PartyRefusal.CuilOfAPerson =>
+            "Ese número es de una persona, no de una persona jurídica. Revise el número o el tipo elegido.",
         PartyRefusal.CuilInvalid =>
             "El último número del CUIL o CUIT no corresponde. Revíselo.",
         PartyRefusal.CuilWrongLength =>
@@ -151,6 +195,8 @@ public static class PartyRefusalText
             "El CUIL o CUIT no contiene ese DNI. Revise los dos; si están bien, guárdela igual.",
         PartyWarning.DniWithoutCuil =>
             "Falta el CUIL o CUIT. Si no lo tiene a mano, guárdela igual.",
+        PartyWarning.LooksLikeCompany =>
+            "Por el nombre parece una persona jurídica. Si lo es, vuelva y elija ese tipo; si es una persona, guárdela igual.",
         _ => throw new ArgumentOutOfRangeException(nameof(warning), warning, "A warning without operator text."),
     };
 }
