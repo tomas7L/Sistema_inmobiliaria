@@ -7,7 +7,10 @@
         xmlns:views="clr-namespace:Inmobiliaria.Desktop.Views"
         xmlns:shell="clr-namespace:Inmobiliaria.Presentation.Shell;assembly=Inmobiliaria.Presentation"
         mc:Ignorable="d"
-        Title="Sistema Inmobiliaria" Height="450" Width="800">
+        Title="Sistema Inmobiliaria"
+        Width="1536" Height="785"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized">
     <Window.Resources>
         <views:NavigationIconConverter x:Key="NavIcon" />
         <views:UpperCaseConverter x:Key="Upper" />

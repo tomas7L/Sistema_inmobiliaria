@@ -194,11 +194,12 @@ Pulse "Ir a Índices".
 
 Menú: **"Índices"**. Hay dos formas:
 
-- **Traerlo de la fuente oficial:** elija el índice, pulse "Traer valores", deje vacío el mes (trae los que esperan los
-  ajustes) o elíjalo con el calendario del campo, y pulse "Traer". Revise cada valor y pulse "Guardar este valor". IPC viene del INDEC, RIPTE del Ministerio de
-  Trabajo e ICL del BCRA.
-- **Escribirlo a mano:** elija el índice, complete "Período (mes y año)" (escrito como 07/2026 o elegido con el calendario del
-  campo) y "Nivel publicado" tal como se publica (por ejemplo 1.915.878,76) y pulse "Agregar valor".
+- **Traerlo de la fuente oficial (solo ICL e IPC):** elija el índice, pulse "Traer valores", deje vacío el mes (trae los que
+  esperan los ajustes) o elíjalo con el calendario del campo, y pulse "Traer". Revise cada valor y pulse "Guardar este valor". El
+  ICL viene del BCRA y el IPC, del INDEC.
+- **Escribirlo a mano (el RIPTE, siempre):** elija el índice, complete "Período (mes y año)" (escrito como 07/2026 o elegido con
+  el calendario del campo) y "Nivel publicado" tal como se publica (por ejemplo 1.915.878,76) y pulse "Agregar valor". El valor del
+  RIPTE lo publica el Ministerio de Trabajo.
 
 Si el valor está muy lejos del anterior, el sistema pide confirmarlo de nuevo: revíselo antes. El IPC y el RIPTE de un mes se
 publican el mes siguiente.

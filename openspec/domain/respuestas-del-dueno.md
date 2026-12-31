@@ -35,6 +35,109 @@ These block nothing today. Each names the change that needs it.
 
 ---
 
+## Round 3 — 2026-12-28, meeting
+
+Sources: what Nicolás said, relayed by Tomás; screenshots of his spreadsheet and of his current system; and one real monthly email,
+kept out of this repository because it holds personal data and bank account numbers. Quotations marked *(relayed)* are Tomás's words,
+not the owner's. Tomás and his partner went over it again on 2026-12-31; what they were not sure of says so.
+
+### 18. VAT on the receipt
+
+> *"En el recibo que también tenga el IVA."* *(relayed)*
+
+The monthly email of one contract itemises it: VAT is **21% of the rent alone**, and it is **added** to what the tenant pays. The
+administration fee on that same contract is 8% of the rent **without** VAT.
+
+**What this means.** VAT looks like a property of the contract, not of every receipt: the lessor there may be a company (§24), and the rents
+visible in the spreadsheet show no VAT. Which contracts carry it is a question for his accountant, not for us. §8 still stands: the
+receipt is not an invoice.
+
+### 19. Receipts are emailed when the collection is confirmed
+
+> *"Una vez que genera el recibo que se mande directamente al mail de los inquilinos y propietarios."* *(relayed)*
+
+Each party gets their own receipt. **A checkbox decides whether it is emailed**, and printing stays available either way. When a party
+has no email, the agency sends it by hand. Annulling a collection sends **no** email for now.
+
+**What this means.** A failed email must never undo a collection that was already confirmed.
+
+### 20. Two notices: start of month and overdue
+
+He wants **both**. Both are sent by pressing a button, not automatically.
+
+- **Start of month:** to every tenant with an email on file. Today it is sent when the tenant asks for it. The exact day was not said.
+- **Overdue:** on **day 11**. Not to the codeudor; that may be offered later as an improvement.
+
+The start-of-month rows, in order: *alquiler, impuesto IVA, interés 2% diario, tasa comunal, impuesto inmobiliario, honorarios, sellado,
+total*. Rows that do not apply are printed with zero. Then it says how much to transfer to each party (§21).
+
+**Sending limit.** Google publishes 500 emails a **day**, not a month, and blocks sending for 1 to 24 hours beyond it
+(<https://support.google.com/mail/answer/22839>). The mailbox will be a Gmail account the agency already has.
+
+### 21. The tenant always makes two transfers
+
+At the start of the month the agency emails each tenant what to pay to whom, and the tenant makes **two transfers**: the total minus the
+administration fee to the lessor, and the fee to the agency. The receipt is sent once both proofs of payment arrive. *"Siempre es
+así"* *(relayed)*.
+
+**What we believed before.** That the agency collected the whole amount and then paid the owner, which is why a settlement to owners
+(`liquidacion-al-dueno`) was planned.
+
+**What this means.** The agency does not hold the lessor's money, so that settlement may not be needed at all. The start-of-month notice
+needs each lessor's bank account, which the system does not store. Not asked: what happens with a tenant who pays in cash, and which
+account is used when a contract has several lessors.
+
+### 22. Stamp tax (*Impuesto de Sellos*) receipt
+
+He wants the screen **exactly like the one in his current system**, because he is used to it. Screen: *locatario, propietario, fecha,
+monto contrato, alícuota 10%, alícuota 1%, alícuota* (typed) *, total*. Paper: original and duplicate on one sheet, its own numbering
+(N° 500 on the 18/06/2026 sample), signed by the tenant and the agency. It seemed to be separate from the cash desk; neither Tomás nor
+his partner was sure.
+
+**What the law says** (researched 2026-12-31). The rates are **per mil**, although the screen says "%". The provincial tax office's 2023
+text gives 1 per mil for a sole permanent home and 5 per mil for other uses, plus 5 per mil when there is a guarantee
+(<https://www.santafe.gob.ar/index.php/web/content/download/135403/669702/file/LIA%20Impuesto%20de%20Sellos%20(Art.%2015%20a%2026)%202023.pdf>).
+Press coverage of API Resolution 33/2024 gives the base as the first month's rent times the months of the contract, and 7.5 per mil for
+the guarantee at that time, so **rates change** and must stay editable.
+
+**What this means.** The sample fits: 12,000,000 at "5,00" gives 60,000, and its "1000,00" is the divisor, not an amount. "10%" is
+probably 5 + 5, other uses with a guarantee; that is our inference. How the 10% and 1% boxes are filled is **not known**: a sample that
+uses them is needed before copying the screen.
+
+### 23. He adds his own indices
+
+He wants to add **whichever index he likes**. He uses the same index months the system does, and he hardly uses RIPTE.
+
+### 24. At least one lessor may be a company
+
+Not said; inferred from the email of §18, where the lessor's share is transferred to an S.A. The lessor could still be a person
+using a company's account. To confirm with him. A party today requires a first and a last name.
+
+### 25. The spreadsheet
+
+He will hand over a copy; it holds confidential data. Visible columns: tenant, property, neighbourhood, price, fee percentage, fee,
+contract expiry, next adjustment, index, "aumento" (6 on every visible row, presumably months), and one cell per month reading "pago" or "//////". Fee rates
+are per contract (8% mostly, 6% on one).
+
+Not visible there: DNI, phone, email, lessor, guarantors, contract start date, amount owed. Tenants and owners are recorded in his current
+system, so loading needs both sources. Where the debts are is not known. "//////" was not asked; Tomás's guess is a month without a contract.
+
+### 26. Short answers
+
+- One debt per contract, which settles the open split in §9.
+- From 1 to 10 guarantors per contract.
+- Partial payments: still not accepted (§6).
+- He says he has never missed an adjustment.
+- Storing scanned signed contracts: yes.
+- ARCA invoices: he keeps doing them himself; not ours (§10).
+- *Depósito en garantía* and *Reserva*: he uses **both**. How each is charged, held and returned was not asked. Since DNU 70/2023 the
+  deposit's amount and return are whatever the contract says, so the system must not assume a rule.
+- Statistics: he wants them; the team chooses which.
+- Installation and training happen when the work is finished, on a Saturday, with him and his employees. No trial was installed.
+- **The price was not discussed.**
+
+---
+
 ## Round 2 — 2026-09-23, meeting
 
 ### 1. The receipt is one sheet with two parts
