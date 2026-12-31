@@ -46,6 +46,13 @@ internal sealed class FakePartyRegistry : IPartyRegistry
         return Task.FromResult(OnCorrect?.Invoke(partyId, draft, acceptNoIdentifier) ?? PartyResult.Saved(Listing(partyId, draft)));
     }
 
-    private static PartyListing Listing(Guid id, PartyDraft draft) =>
-        new(id, draft.FirstName ?? string.Empty, draft.LastName ?? string.Empty, draft.Dni, draft.Cuil, draft.Email, draft.PhoneNumber, draft.Domicile);
+    private static PartyListing Listing(Guid id, PartyDraft draft)
+    {
+        var clean = draft.Normalized();
+        return new(id, clean.FirstName, clean.LastName, clean.Dni, clean.Cuil, clean.Email, clean.PhoneNumber, clean.Domicile)
+        {
+            Kind = clean.Kind,
+            BusinessName = clean.BusinessName,
+        };
+    }
 }

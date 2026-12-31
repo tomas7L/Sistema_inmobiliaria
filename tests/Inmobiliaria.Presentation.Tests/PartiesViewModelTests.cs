@@ -199,24 +199,6 @@ public class PartiesViewModelTests
         Assert.Equal(string.Empty, viewModel.FirstName);
     }
 
-    /// <summary>
-    /// personas-juridicas design §7: until the form offers the kind, it does not ask about a name that looks like a company's.
-    /// </summary>
-    [Theory]
-    [InlineData("María", "Sá")]
-    [InlineData("Norte", "S.A.")]
-    public async Task ANameLikeACompanys_IsNotQuestioned_WhileTheFormHasNoKind(string first, string last)
-    {
-        var port = Port();
-        var viewModel = await LoadedAsync(port);
-        Fill(viewModel, first, last, "27111222");
-
-        await viewModel.SaveCommand.ExecuteAsync(null);
-
-        Assert.Null(viewModel.Warning);
-        Assert.Single(port.Created);
-    }
-
     /// <summary>Spec Test 6: declining the warning writes nothing and keeps the form.</summary>
     [Fact]
     public async Task DecliningTheWarning_WritesNothing()
@@ -588,7 +570,7 @@ public class PartiesViewModelTests
         Assert.Equal("Pérez, Juan", viewModel.FormSubtitle);
         Assert.Equal("Guardar cambios", viewModel.SaveText);
         Assert.Equal(
-            "Puede corregir el nombre, el apellido, el DNI y el CUIL si se cargaron mal. El DNI y el CUIL no pueden coincidir con los de otra persona.",
+            "Puede corregir el nombre, el apellido, el DNI y el CUIL si se cargaron mal, y también el tipo. El DNI y el CUIL no pueden coincidir con los de otra persona.",
             viewModel.IdentityHint);
     }
 

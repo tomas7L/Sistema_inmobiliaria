@@ -23,6 +23,10 @@ None yet.
   showed it, even when only the phone of a saved "María Sá" changed. It told the operator to choose a kind the form does not offer.
 - **PR 1 is not to be installed at the agency without PR 2**: a person with a company's CUIT is already refused, and the way to load the
   company arrives with the form.
+- **2.4 stays open for the live check only** (2026-12-31). The full suite passed (2,975, none skipped) and the screen was rendered to images
+  with a fake registry, light and dark. Tomás does the check in PRUEBA later, after running the migration there.
+- **The avatar's initials are left as they are**: a company with a comma in its name gets the letters a "Surname, Name" would. Only
+  the avatar is affected; the name beside it is right.
 
 ## Phase 1: the base (PR 1). Needs Docker
 
@@ -36,8 +40,7 @@ None yet.
 
 ## Phase 2: the form (PR 2). Needs PRUEBA restored for the live check
 
-- [ ] 2.1 The view-model: kind, business name, one warning, correction of the kind (design §4). Spec Tests 4, 8 and 13
-  - Remove the filter on `LooksLikeCompany` in `ContinueSavingAsync` and its test, and pass the stored party to `Warnings`
-- [ ] 2.2 `PartiesView.xaml`: the switch and the two field groups
-- [ ] 2.3 Texts and `docs/guia-de-uso.md`
+- [x] 2.1 The view-model: kind, business name, one warning, correction of the kind (design §4). Spec Tests 4, 8 and 13
+- [x] 2.2 `PartiesView.xaml`: the switch and the two field groups
+- [x] 2.3 Texts and `docs/guia-de-uso.md`
 - [ ] 2.4 Full suite and the live check in PRUEBA, after Tomás runs the migration there

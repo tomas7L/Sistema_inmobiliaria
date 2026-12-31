@@ -180,7 +180,7 @@ public static class PartyRefusalText
         PartyRefusal.DniTaken =>
             $"Ese DNI ya lo tiene {holderName ?? "otra persona"}.",
         PartyRefusal.CuilTaken =>
-            $"Ese CUIL ya lo tiene {holderName ?? "otra persona"}.",
+            $"Ese CUIL o CUIT ya lo tiene {holderName ?? "otra persona"}.",
         PartyRefusal.NoIdentifierNotAccepted =>
             "Sin DNI ni CUIL no se pueden detectar duplicados de esta persona. Confirme si quiere guardarla igual.",
         PartyRefusal.PartyNotFound =>

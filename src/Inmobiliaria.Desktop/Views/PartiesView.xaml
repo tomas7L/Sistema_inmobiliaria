@@ -122,6 +122,17 @@
             </Style.Triggers>
         </Style>
 
+        <!-- The CUIL or CUIT box: beside the DNI for a person, alone on its row for a company, which has no DNI. -->
+        <Style x:Key="CuilPart" TargetType="StackPanel">
+            <Setter Property="Grid.Column" Value="2" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompany}" Value="True">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Required" TargetType="Run">
             <Setter Property="Foreground" Value="{DynamicResource Theme.Bad}" />
         </Style>
@@ -189,7 +200,7 @@
                                 </Style>
                             </DataGrid.CellStyle>
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="APELLIDO Y NOMBRE" Width="2.2*" MinWidth="180">
+                                <DataGridTemplateColumn Header="NOMBRE O RAZÓN SOCIAL" Width="2.2*" MinWidth="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <!-- A person with neither identifier carries the warning under the name. -->
@@ -291,6 +302,15 @@
                     <Border Style="{StaticResource Theme.Card}" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock Text="Identidad" Style="{StaticResource Theme.CardTitle}" />
+                            <!-- What is being loaded: it decides the fields below. -->
+                            <Border Style="{StaticResource Theme.SegmentGroup}" HorizontalAlignment="Left" Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Content="Persona" GroupName="PartyKind" Style="{StaticResource Theme.Segment}"
+                                                 IsChecked="{Binding Kind, Converter={StaticResource Equals}, ConverterParameter={x:Static domain:PartyKind.Person}}" />
+                                    <RadioButton Content="Persona jurídica" GroupName="PartyKind" Style="{StaticResource Theme.Segment}"
+                                                 IsChecked="{Binding Kind, Converter={StaticResource Equals}, ConverterParameter={x:Static domain:PartyKind.Company}}" />
+                                </StackPanel>
+                            </Border>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -302,21 +322,28 @@
                                     <RowDefinition Height="12" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <StackPanel Grid.Column="0" Grid.Row="0">
+                                <StackPanel Grid.Column="0" Grid.Row="0" Visibility="{Binding IsPerson, Converter={StaticResource Shown}}">
                                     <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Nombre " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Tomás"
                                              Text="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}"
                                              views:FieldError.Text="{Binding Errors[FirstName]}" />
                                     <TextBlock Text="{Binding Errors[FirstName]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Grid.Row="0">
+                                <StackPanel Grid.Column="2" Grid.Row="0" Visibility="{Binding IsPerson, Converter={StaticResource Shown}}">
                                     <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Apellido " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: Ríos"
                                              Text="{Binding LastName, UpdateSourceTrigger=PropertyChanged}"
                                              views:FieldError.Text="{Binding Errors[LastName]}" />
                                     <TextBlock Text="{Binding Errors[LastName]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="0" Grid.Row="2">
+                                <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="0" Visibility="{Binding IsCompany, Converter={StaticResource Shown}}">
+                                    <TextBlock Style="{StaticResource Theme.Label}"><Run Text="Razón social " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
+                                    <TextBox Style="{StaticResource Theme.Input}" Tag="Por ejemplo: 3 Hermanos S.R.L."
+                                             Text="{Binding BusinessName, UpdateSourceTrigger=PropertyChanged}"
+                                             views:FieldError.Text="{Binding Errors[BusinessName]}" />
+                                    <TextBlock Text="{Binding Errors[BusinessName]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="0" Grid.Row="2" Visibility="{Binding IsPerson, Converter={StaticResource Shown}}">
                                     <TextBlock Text="DNI" Style="{StaticResource Theme.Label}" />
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="Solo números"
                                              Text="{Binding Dni, UpdateSourceTrigger=PropertyChanged}"
@@ -324,8 +351,11 @@
                                     <TextBlock Text="{Binding Errors[Dni]}" Style="{StaticResource Theme.FieldErrorText}" Margin="0,6,0,0" />
                                     <TextBlock Text="No puede repetirse." Style="{StaticResource Theme.Hint}" Margin="0,6,0,0" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Grid.Row="2">
-                                    <TextBlock Text="CUIL o CUIT" Style="{StaticResource Theme.Label}" />
+                                <StackPanel Grid.Row="2" Style="{StaticResource CuilPart}">
+                                    <TextBlock Text="CUIL o CUIT" Style="{StaticResource Theme.Label}"
+                                               Visibility="{Binding IsPerson, Converter={StaticResource Shown}}" />
+                                    <TextBlock Style="{StaticResource Theme.Label}"
+                                               Visibility="{Binding IsCompany, Converter={StaticResource Shown}}"><Run Text="CUIT " /><Run Text="*" Style="{StaticResource Required}" /></TextBlock>
                                     <TextBox Style="{StaticResource Theme.Input}" Tag="XX-XXXXXXXX-X"
                                              Text="{Binding Cuil, UpdateSourceTrigger=PropertyChanged}"
                                              views:FieldError.Text="{Binding Errors[Cuil]}" />

@@ -59,6 +59,17 @@ public class ContractFormEditTests
 
     private static string[] Names(FakeContractRegistry port) => port.Calls.Select(c => (string)c[0]!).ToArray();
 
+    /// <summary>personas-juridicas design F8: a party the list no longer offers shows the contract's name, with nothing added to it.</summary>
+    [Fact]
+    public async Task APartyMissingFromTheList_ShowsTheContractsName()
+    {
+        var gone = new ContractPartyLine(Guid.NewGuid(), "Pérez, Juan", PartyRole.Tenant);
+
+        var (form, _) = await EditingAsync(Standing() with { Parties = [gone] });
+
+        Assert.Equal((gone.PartyId, "Pérez, Juan"), (form.Tenant!.Id, form.Tenant.ListName));
+    }
+
     /// <summary>Canvas "Editar contrato": the form opens holding the contract as it stands, and asks nothing to write.</summary>
     [Fact]
     public async Task Opened_ShowsTheContractAsItStands()
