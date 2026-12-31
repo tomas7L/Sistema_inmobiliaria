@@ -261,10 +261,18 @@ Menú: **"Personas"**. Cada persona se carga **una sola vez**, aunque sea propie
 de crearla, búsquela.
 
 1. Pulse "Nueva persona".
-2. Complete nombre y apellido, DNI y/o CUIL, y **al menos un teléfono o un email**. Sin email, los avisos de deuda no le llegan.
-3. Pulse "Guardar persona".
+2. Deje elegido "Persona", o elija **"Persona jurídica"** si es una empresa.
+3. Para una persona, complete nombre y apellido, DNI y/o CUIL, y **al menos un teléfono o un email**. Sin email, los avisos de deuda no le llegan.
+   Para una persona jurídica, complete la razón social, el CUIT (obligatorio) y **al menos un teléfono o un email**. La razón
+   social se muestra en contratos, avisos y recibos tal como la escriba.
+4. Pulse "Guardar persona".
 
-El DNI y el CUIL no pueden repetirse: si ya existen, el sistema dice de quién son y ofrece "Usar esa persona". El rol
+Si cargó una empresa como persona, o al revés, no la cargue de nuevo: selecciónela, pulse "Editar", cambie el tipo, complete lo que
+falte y confirme. Sus contratos la conservan, y los recibos ya emitidos no cambian.
+
+Si al guardar una persona aparece "Por el nombre parece una persona jurídica" y es una persona de verdad, pulse "Guardarla igual".
+
+El DNI, el CUIL y el CUIT no pueden repetirse: si ya existen, el sistema dice de quién son y ofrece "Usar esa persona". El rol
 (propietario, inquilino, codeudor) no se carga acá: sale de los contratos.
 
 ### Propiedades

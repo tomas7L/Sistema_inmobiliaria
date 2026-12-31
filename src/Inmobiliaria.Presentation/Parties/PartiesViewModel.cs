@@ -33,6 +33,9 @@ public sealed partial class PartiesViewModel : ObservableObject
     /// <summary>Whether the warning on screen is the form's own or the port's "neither identifier".</summary>
     private bool _warningFromPort;
 
+    /// <summary>True when the warning just accepted already said that the person has no identifier (personas-juridicas design D8).</summary>
+    private bool _noIdentifierAccepted;
+
     public PartiesViewModel(IPartyRegistry parties)
     {
         ArgumentNullException.ThrowIfNull(parties);
@@ -131,7 +134,13 @@ public sealed partial class PartiesViewModel : ObservableObject
     public string SaveText => Editing is null ? PartiesTexts.SaveNew : PartiesTexts.SaveCorrection;
 
     /// <summary>The note under the identity fields: no duplicates when creating, what may be corrected when editing.</summary>
-    public string IdentityHint => Editing is null ? PartiesTexts.NewIdentityHint : PartiesTexts.EditIdentityHint;
+    public string IdentityHint => (Editing, Kind) switch
+    {
+        (null, PartyKind.Company) => PartiesTexts.NewCompanyHint,
+        (null, _) => PartiesTexts.NewIdentityHint,
+        (_, PartyKind.Company) => PartiesTexts.EditCompanyHint,
+        _ => PartiesTexts.EditIdentityHint,
+    };
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -139,6 +148,18 @@ public sealed partial class PartiesViewModel : ObservableObject
     /// <summary>The role to list, or null for everyone.</summary>
     [ObservableProperty]
     private PartyRole? _roleFilter;
+
+    /// <summary>What the form loads, a person unless the operator says otherwise (personas-juridicas spec Requirement 1).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPerson), nameof(IsCompany), nameof(IdentityHint))]
+    private PartyKind _kind;
+
+    public bool IsPerson => Kind == PartyKind.Person;
+
+    public bool IsCompany => Kind == PartyKind.Company;
+
+    [ObservableProperty]
+    private string _businessName = string.Empty;
 
     [ObservableProperty]
     private string _firstName = string.Empty;
@@ -197,6 +218,15 @@ public sealed partial class PartiesViewModel : ObservableObject
 
     partial void OnRoleFilterChanged(PartyRole? value) => ShowFound();
 
+    /// <summary>The messages on screen speak of the other kind's fields, so they go with it; what was typed stays (spec Decision 11).</summary>
+    partial void OnKindChanged(PartyKind value)
+    {
+        ClearMessages();
+        WithdrawConfirmations();
+    }
+
+    partial void OnBusinessNameChanged(string value) => WithdrawConfirmations();
+
     partial void OnFirstNameChanged(string value) => WithdrawConfirmations();
 
     partial void OnLastNameChanged(string value) => WithdrawConfirmations();
@@ -240,7 +270,9 @@ public sealed partial class PartiesViewModel : ObservableObject
 
             var old = editing.Listing;
             var clean = Draft().Normalized();
-            return old.FirstName != clean.FirstName
+            return old.Kind != clean.Kind
+                || old.BusinessName != clean.BusinessName
+                || old.FirstName != clean.FirstName
                 || old.LastName != clean.LastName
                 || old.Dni != clean.Dni
                 || old.Cuil != clean.Cuil
@@ -252,7 +284,8 @@ public sealed partial class PartiesViewModel : ObservableObject
 
     private bool CanAct() => !Runner.IsBusy;
 
-    private PartyDraft Draft() => new(FirstName, LastName, Dni, Cuil, Email, PhoneNumber, Domicile);
+    private PartyDraft Draft() =>
+        new(FirstName, LastName, Dni, Cuil, Email, PhoneNumber, Domicile, Kind, BusinessName);
 
     partial void OnSearchTextChanged(string value) => _ = Live.TypedAsync();
 
@@ -301,6 +334,8 @@ public sealed partial class PartiesViewModel : ObservableObject
         Saved = null;
         Editing = row;
         IsFormOpen = true;
+        Kind = row.Listing.Kind;
+        BusinessName = row.Listing.BusinessName ?? string.Empty;
         FirstName = row.Listing.FirstName ?? string.Empty;
         LastName = row.Listing.LastName ?? string.Empty;
         Dni = row.Listing.Dni ?? string.Empty;
@@ -334,6 +369,8 @@ public sealed partial class PartiesViewModel : ObservableObject
     {
         ClearMessages();
         Editing = null;
+        Kind = PartyKind.Person;
+        BusinessName = string.Empty;
         FirstName = string.Empty;
         LastName = string.Empty;
         Dni = string.Empty;
@@ -384,25 +421,30 @@ public sealed partial class PartiesViewModel : ObservableObject
             return;
         }
 
-        // The kind is not on this form yet, so a name that looks like a company's has nothing to choose (personas-juridicas, PR 2).
-        var warnings = PartyDraftRules.Warnings(Draft()).Where(w => w != PartyWarning.LooksLikeCompany).ToList();
+        var clean = Draft().Normalized();
+        var warnings = PartyDraftRules.Warnings(clean, Editing?.Listing);
+
+        // The port would ask about the missing identifiers after this warning: both are told at once, for one confirmation.
+        var alsoNoIdentifier = warnings.Contains(PartyWarning.LooksLikeCompany) && clean is { Dni: null, Cuil: null };
         if (!_warningsAccepted && warnings.Count > 0)
         {
             _warningFromPort = false;
-            Warning = string.Join(" ", warnings.Select(w => w.OperatorText()));
+            var texts = warnings.Select(w => w.OperatorText());
+            Warning = string.Join(" ", alsoNoIdentifier ? texts.Append(PartyRefusal.NoIdentifierNotAccepted.OperatorText()) : texts);
             return;
         }
 
+        _noIdentifierAccepted = alsoNoIdentifier;
         if (Editing is not { } editing)
         {
-            await SubmitAsync(acceptNoIdentifier: false);
+            await SubmitAsync(_noIdentifierAccepted);
             return;
         }
 
-        var changes = ChangesFrom(editing.Listing, Draft().Normalized());
+        var changes = ChangesFrom(editing.Listing, clean);
         if (changes.Count == 0)
         {
-            await SubmitAsync(acceptNoIdentifier: false);
+            await SubmitAsync(_noIdentifierAccepted);
             return;
         }
 
@@ -414,7 +456,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     {
         Pending = null;
         _identityConfirmed = true;
-        await SubmitAsync(acceptNoIdentifier: false);
+        await SubmitAsync(_noIdentifierAccepted);
     }
 
     private async Task AcceptWarningAsync()
@@ -478,12 +520,15 @@ public sealed partial class PartiesViewModel : ObservableObject
 
     private static List<PartyChange> ChangesFrom(PartyListing old, PartyDraft clean)
     {
+        var bothPersons = old.Kind == PartyKind.Person && clean.Kind == PartyKind.Person;
         var compared = new (string Field, string? Old, string? New)[]
         {
+            ("Tipo", PartiesTexts.Kind(old.Kind), PartiesTexts.Kind(clean.Kind)),
+            ("Razón social", old.BusinessName, clean.BusinessName),
             ("Nombre", old.FirstName, clean.FirstName),
             ("Apellido", old.LastName, clean.LastName),
             ("DNI", old.Dni, clean.Dni),
-            ("CUIL", old.Cuil, clean.Cuil),
+            (bothPersons ? "CUIL" : "CUIL o CUIT", old.Cuil, clean.Cuil),
         };
 
         return compared
@@ -557,7 +602,13 @@ public static class PartiesTexts
         "Cada persona se carga una sola vez, aunque sea propietaria en un contrato e inquilina en otro. Si ya está cargada, búsquela en Personas en vez de crearla de nuevo.";
 
     public const string EditIdentityHint =
-        "Puede corregir el nombre, el apellido, el DNI y el CUIL si se cargaron mal. El DNI y el CUIL no pueden coincidir con los de otra persona.";
+        "Puede corregir el nombre, el apellido, el DNI y el CUIL si se cargaron mal, y también el tipo. El DNI y el CUIL no pueden coincidir con los de otra persona.";
+
+    public const string NewCompanyHint =
+        "Cada persona jurídica se carga una sola vez, aunque sea propietaria en un contrato e inquilina en otro. La razón social se muestra tal como la escriba.";
+
+    public const string EditCompanyHint =
+        "Puede corregir la razón social y el CUIT si se cargaron mal, y también el tipo. El CUIT no puede coincidir con el de otra persona.";
 
     public const string CreatedTitle = "Persona guardada";
     public const string CorrectedTitle = "Corrección guardada";
@@ -568,6 +619,14 @@ public static class PartiesTexts
     public const string Corrected = "Se actualizaron los datos de identidad. " + RecibosKeepTheirName;
     public const string ContactSavedTitle = "Cambios guardados";
     public const string ContactSaved = "Se actualizaron los datos de contacto.";
+
+    /// <summary>What the form's switch calls each kind (personas-juridicas design D9).</summary>
+    public static string Kind(PartyKind kind) => kind switch
+    {
+        PartyKind.Person => "Persona",
+        PartyKind.Company => "Persona jurídica",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A kind without operator text."),
+    };
 
     public static string Created(string listName) => $"{listName} ya está en la lista de personas.";
 }
