@@ -56,7 +56,7 @@ exception, so the rule moves to one place and both formats are kept for people.
 | E3 | **A company can hold any role**: lessor, tenant or codeudor | Medium. Only one possible case has been seen, a lessor; forbidding the others would be a rule nobody asked for |
 | E4 | **The business name accepts digits, dots and symbols** such as "S.A." or "3 Hermanos" | Strong |
 | E5 | **Email and phone work as for a person**: at least one is required | Strong |
-| E6 | **The CUIT must match the kind**: one starting with 30, 33 or 34 is refused for a person, and one starting with 20, 23, 24 or 27 is refused for a company. The kind is chosen when creating and cannot be changed afterwards | Strong on the check; medium on not allowing the change. The name alone cannot tell: "NORTE" / "S.A." passes today's name rule. The one gap is a company loaded as a person with no CUIT, which must be loaded again |
+| E6 | **The CUIT must match the kind**: one starting with 30, 33 or 34 is refused for a person, and one starting with 20, 23, 24 or 27 is refused for a company. The kind can be corrected, with a confirmation, if every rule of the new kind is met (changed 2026-12-31; spec Decision 12) | Strong. The name alone cannot tell: "NORTE" / "S.A." passes today's name rule. The one gap is a company loaded as a person with no CUIT, which is fixed by correcting the kind |
 
 ## 5. Capabilities and affected areas
 
